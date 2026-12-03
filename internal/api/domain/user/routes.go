@@ -26,6 +26,7 @@ func Install(
 	byIDPath.GET("", getHandler{commands}.handle)
 	byIDPath.PUT("", updateHandler{commands}.handle)
 	byIDPath.DELETE("", deleteHandler{commands}.handle)
+	byIDPath.POST("/unlock", unlockHandler{commands}.handle)
 
 	onboardingPath := basePath.Group("/onboarding")
 	onboardingPath.GET("/status", onboardingStatusHandler{commands}.handle)

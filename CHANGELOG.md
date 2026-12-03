@@ -24,6 +24,14 @@
 - Active sessions are now tracked and revoked on logout, password change and user deletion (thanks @Liam-G for the
   suggestion)
   - All sessions will be invalidated on upgrade, so users will be logged out once after updating to this version.
+- Login attempts are now rate-limited to protect accounts (thanks @adityasunny06help-coder for 
+  [the report](https://github.com/lucasdillmann/nginx-ignition/security/advisories/GHSA-x77g-pwh2-r6mc))
+  - An account is locked for 5 minutes after 5 consecutive failed password or two-factor code attempts. Locked accounts
+    keep showing the usual invalid credentials error, so the lock is never revealed on the login screen.
+  - Administrators can see locked users and unlock them from the users list and the user details page.
+  - Logs will be emitted when a password/TOTP is invalid and/or the account is locked-out for too many failed attempts.
+  - The limits can be adjusted or disabled through environment variables or the configuration properties file. See the
+    [configuration properties](docs/configuration-properties.md) documentation for details.
 - Internal code quality improvements
 
 ## 2.51.1

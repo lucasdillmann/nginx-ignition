@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/user"
 )
@@ -75,6 +76,31 @@ func Test_toDTO(t *testing.T) {
 	t.Run("returns nil when input is nil", func(t *testing.T) {
 		result := toDTO(nil)
 		assert.Nil(t, result)
+	})
+
+	t.Run("includes the lock details when locked", func(t *testing.T) {
+		subject := newUser()
+		lockedUntil := time.Now().Add(time.Minute)
+		subject.LoginLockout = user.LoginLockout{
+			FailedAttempts: 5,
+			LockedUntil:    &lockedUntil,
+		}
+
+		result := toDTO(subject)
+
+		assert.NotNil(t, result)
+		require.NotNil(t, result.Lock)
+		assert.Equal(t, 5, result.Lock.Attempts)
+		assert.Equal(t, lockedUntil, result.Lock.Until)
+	})
+
+	t.Run("returns a nil lock when not locked", func(t *testing.T) {
+		subject := newUser()
+
+		result := toDTO(subject)
+
+		assert.NotNil(t, result)
+		assert.Nil(t, result.Lock)
 	})
 }
 

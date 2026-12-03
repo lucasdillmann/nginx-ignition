@@ -40,12 +40,18 @@ type userRequestDTO struct {
 }
 
 type userResponseDTO struct {
+	Lock        *userLockDTO       `json:"lock"`
 	Permissions userPermissionsDTO `json:"permissions"`
 	Name        string             `json:"name"`
 	Username    string             `json:"username"`
 	ID          uuid.UUID          `json:"id"`
 	Enabled     bool               `json:"enabled"`
 	TOTPEnabled bool               `json:"totpEnabled"`
+}
+
+type userLockDTO struct {
+	Until    time.Time `json:"until"`
+	Attempts int       `json:"attempts"`
 }
 
 type userPermissionsDTO struct {

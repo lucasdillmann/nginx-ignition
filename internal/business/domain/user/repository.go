@@ -2,6 +2,7 @@ package user
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -13,6 +14,14 @@ type Repository interface {
 	DeleteByID(ctx context.Context, id uuid.UUID) error
 	FindByID(ctx context.Context, id uuid.UUID) (*User, error)
 	FindByUsername(ctx context.Context, username string) (*User, error)
+	RecordLoginFailure(
+		ctx context.Context,
+		id uuid.UUID,
+		maxFailures int,
+		lockUntil time.Time,
+	) (*LoginLockout, error)
+	ResetLoginLockout(ctx context.Context, id uuid.UUID) (*string, error)
+	ClearExpiredLockout(ctx context.Context, id uuid.UUID, expiredUntil time.Time) (bool, error)
 	FindPage(
 		ctx context.Context,
 		pageSize, pageNumber int,

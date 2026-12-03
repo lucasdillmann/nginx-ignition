@@ -60,6 +60,10 @@ export default class UserService {
         return this.gateway.deleteById(id).then(requireSuccessResponse)
     }
 
+    async unlock(id: string): Promise<void> {
+        return this.gateway.unlockById(id).then(requireSuccessResponse)
+    }
+
     async getById(id: string): Promise<UserResponse | undefined> {
         return this.gateway.getById(id).then(requireNullablePayload)
     }

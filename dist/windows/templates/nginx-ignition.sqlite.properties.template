@@ -46,6 +46,9 @@ nginx-ignition.database.sqlite.busy-timeout-ms=5000
 # nginx-ignition.security.user-password-hashing.algorithm=SHA-512
 # nginx-ignition.security.user-password-hashing.salt-size=64
 # nginx-ignition.security.user-password-hashing.iterations=1024
+# nginx-ignition.security.login-policy.enabled=true
+# nginx-ignition.security.login-policy.max-consecutive-failures=5
+# nginx-ignition.security.login-policy.lock-seconds=300
 
 # SSL certificates
 # nginx-ignition.certificate.lets-encrypt.production=true

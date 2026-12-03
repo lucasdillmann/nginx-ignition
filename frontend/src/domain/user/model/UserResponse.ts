@@ -1,5 +1,10 @@
 import UserPermissions from "./UserPermissions"
 
+export interface UserLock {
+    attempts: number
+    until: string
+}
+
 export default interface UserResponse {
     id: string
     enabled: boolean
@@ -7,4 +12,5 @@ export default interface UserResponse {
     username: string
     permissions: UserPermissions
     totpEnabled: boolean
+    lock?: UserLock
 }
