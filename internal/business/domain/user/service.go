@@ -76,10 +76,15 @@ func (s *service) Authenticate(
 			return AuthenticationFailed, nil, resetErr
 		}
 
-		if cleared {
-			usr.LoginLockout = LoginLockout{}
-			log.Infof("Lockout for user %q expired; failed login attempts reset", usr.Username)
+		if !cleared {
+			return AuthenticationFailed, nil, coreerror.New(
+				i18n.M(ctx, i18n.K.CoreUserInvalidCredentials),
+				true,
+			)
 		}
+
+		usr.LoginLockout = LoginLockout{}
+		log.Infof("Lockout for user %q expired; failed login attempts reset", usr.Username)
 	}
 
 	passwordMatches, err := passwordhash.New(s.configuration).
