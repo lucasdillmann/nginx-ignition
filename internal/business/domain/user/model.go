@@ -25,6 +25,7 @@ const (
 )
 
 type User struct {
+	LoginLockout LoginLockout
 	Permissions  Permissions
 	Name         string
 	Username     string
@@ -33,6 +34,19 @@ type User struct {
 	TOTP         TOTP
 	ID           uuid.UUID
 	Enabled      bool
+}
+
+type LoginLockout struct {
+	LockedUntil    *time.Time
+	FailedAttempts int
+}
+
+func (l LoginLockout) IsLocked(now time.Time) bool {
+	return l.LockedUntil != nil && now.Before(*l.LockedUntil)
+}
+
+func (l LoginLockout) IsEmpty() bool {
+	return l.FailedAttempts == 0 && l.LockedUntil == nil
 }
 
 type TOTP struct {

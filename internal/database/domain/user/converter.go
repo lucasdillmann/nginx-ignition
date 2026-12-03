@@ -34,6 +34,10 @@ func toDomain(model *userModel) user.User {
 			Validated:     model.TotpValidated,
 			LastUsedCodes: mapCodes(model.TotpLastUsedCodes),
 		},
+		LoginLockout: user.LoginLockout{
+			FailedAttempts: model.LoginFailedAttempts,
+			LockedUntil:    model.LockedUntil,
+		},
 	}
 }
 
@@ -66,6 +70,8 @@ func toModel(domain *user.User) userModel {
 		TotpSecret:              totpSecret,
 		TotpValidated:           domain.TOTP.Validated,
 		TotpLastUsedCodes:       mapCodesToString(domain.TOTP.LastUsedCodes),
+		LoginFailedAttempts:     domain.LoginLockout.FailedAttempts,
+		LockedUntil:             domain.LoginLockout.LockedUntil,
 	}
 }
 

@@ -2,6 +2,7 @@ package user
 
 import (
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -50,12 +51,21 @@ func toDTO(domain *user.User) *userResponseDTO {
 		totpEnabled = true
 	}
 
+	var lock *userLockDTO
+	if domain.LoginLockout.IsLocked(time.Now()) {
+		lock = &userLockDTO{
+			Attempts: domain.LoginLockout.FailedAttempts,
+			Until:    *domain.LoginLockout.LockedUntil,
+		}
+	}
+
 	return &userResponseDTO{
 		ID:          domain.ID,
 		Enabled:     domain.Enabled,
 		TOTPEnabled: totpEnabled,
 		Name:        domain.Name,
 		Username:    domain.Username,
+		Lock:        lock,
 		Permissions: userPermissionsDTO{
 			Hosts:        string(domain.Permissions.Hosts),
 			Streams:      string(domain.Permissions.Streams),

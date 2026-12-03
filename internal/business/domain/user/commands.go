@@ -18,6 +18,7 @@ type Commands interface {
 	Get(ctx context.Context, id uuid.UUID) (*User, error)
 	GetCount(ctx context.Context) (int, error)
 	GetStatus(ctx context.Context, id uuid.UUID) (bool, error)
+	Unlock(ctx context.Context, id uuid.UUID) error
 	List(
 		ctx context.Context,
 		pageSize, pageNumber int,

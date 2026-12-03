@@ -4,7 +4,19 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/configuration"
 )
+
+func newTestService(repo Repository, cfg *configuration.Configuration) (*service, Commands) {
+	policy, err := newLoginPolicy(cfg)
+	if err != nil {
+		panic(err)
+	}
+
+	serviceInstance, commands := newCommands(repo, cfg, policy)
+	return serviceInstance, commands
+}
 
 func newUser() *User {
 	return &User{

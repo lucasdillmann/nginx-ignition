@@ -30,7 +30,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().FindByID(t.Context(), expected.ID).Return(expected, nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			result, err := svc.Get(t.Context(), expected.ID)
 
 			assert.NoError(t, err)
@@ -48,7 +48,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().FindByID(t.Context(), id).Return(nil, expectedErr)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			result, err := svc.Get(t.Context(), id)
 
 			assert.Error(t, err)
@@ -68,7 +68,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().DeleteByID(t.Context(), id).Return(nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			err := svc.Delete(t.Context(), id)
 
 			assert.NoError(t, err)
@@ -87,7 +87,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().FindPage(t.Context(), 10, 1, &searchTerms).Return(expectedPage, nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			result, err := svc.List(t.Context(), 10, 1, &searchTerms)
 
 			assert.NoError(t, err)
@@ -106,7 +106,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().Count(t.Context()).Return(expectedCount, nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			count, err := svc.GetCount(t.Context())
 
 			assert.NoError(t, err)
@@ -123,7 +123,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().Count(t.Context()).Return(1, nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			completed, err := svc.OnboardingCompleted(t.Context())
 
 			assert.NoError(t, err)
@@ -138,7 +138,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().Count(t.Context()).Return(0, nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			completed, err := svc.OnboardingCompleted(t.Context())
 
 			assert.NoError(t, err)
@@ -158,7 +158,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().Save(t.Context(), gomock.Any()).Return(nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			err := svc.Save(t.Context(), request, nil)
 
 			assert.NoError(t, err)
@@ -186,7 +186,7 @@ func Test_service(t *testing.T) {
 			})
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			err := svc.Save(t.Context(), request, nil)
 
 			assert.NoError(t, err)
@@ -211,7 +211,7 @@ func Test_service(t *testing.T) {
 				Return(nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			err := svc.Save(t.Context(), request, nil)
 
 			assert.NoError(t, err)
@@ -234,11 +234,44 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().Save(t.Context(), gomock.Any()).Return(nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			err := svc.Save(t.Context(), request, nil)
 
 			assert.NoError(t, err)
 		})
+
+		t.Run(
+			"preserves the login lockout when an existing user's password changes",
+			func(t *testing.T) {
+				ctrl := gomock.NewController(t)
+				defer ctrl.Finish()
+
+				usr := newUser()
+				lockedUntil := time.Now().Add(time.Minute)
+				usr.LoginLockout = LoginLockout{FailedAttempts: 5, LockedUntil: &lockedUntil}
+
+				request := newSaveRequest()
+				request.ID = usr.ID
+				request.Username = usr.Username
+				request.Password = new("newpassword")
+
+				repo := NewMockedRepository(ctrl)
+				repo.EXPECT().FindByID(t.Context(), request.ID).Return(usr, nil)
+				repo.EXPECT().FindByUsername(t.Context(), request.Username).Return(usr, nil)
+				repo.EXPECT().
+					SaveAndDeleteSessions(t.Context(), gomock.Any(), nil).
+					DoAndReturn(func(_ any, u *User, _ *uuid.UUID) error {
+						assert.Equal(t, usr.LoginLockout, u.LoginLockout)
+						return nil
+					})
+
+				cfg := &configuration.Configuration{}
+				svc, _ := newTestService(repo, cfg)
+				err := svc.Save(t.Context(), request, nil)
+
+				assert.NoError(t, err)
+			},
+		)
 	})
 
 	t.Run("resetPassword", func(t *testing.T) {
@@ -255,7 +288,7 @@ func Test_service(t *testing.T) {
 				Return(nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			newPassword, err := svc.resetPassword(t.Context(), usr.Username)
 
 			require.NoError(t, err)
@@ -274,7 +307,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().TryCreateInitialUser(t.Context(), gomock.Any()).Return(true, nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			err := svc.FinishOnboarding(t.Context(), request)
 
 			assert.NoError(t, err)
@@ -292,7 +325,7 @@ func Test_service(t *testing.T) {
 				repo.EXPECT().TryCreateInitialUser(t.Context(), gomock.Any()).Return(false, nil)
 
 				cfg := &configuration.Configuration{}
-				svc, _ := newCommands(repo, cfg)
+				svc, _ := newTestService(repo, cfg)
 				err := svc.FinishOnboarding(t.Context(), request)
 
 				assert.ErrorIs(t, err, ErrOnboardingAlreadyCompleted)
@@ -310,7 +343,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().FindByUsername(t.Context(), request.Username).Return(nil, nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			err := svc.FinishOnboarding(t.Context(), request)
 
 			assert.Error(t, err)
@@ -330,7 +363,7 @@ func Test_service(t *testing.T) {
 			repo := NewMockedRepository(ctrl)
 			repo.EXPECT().FindByUsername(t.Context(), "nonexistent").Return(nil, nil)
 
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			outcome, result, err := svc.Authenticate(t.Context(), "nonexistent", "password", "")
 
 			require.Error(t, err)
@@ -354,7 +387,7 @@ func Test_service(t *testing.T) {
 			repo := NewMockedRepository(ctrl)
 			repo.EXPECT().FindByUsername(t.Context(), usr.Username).Return(usr, nil)
 
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			outcome, result, err := svc.Authenticate(t.Context(), usr.Username, password, "")
 
 			assert.NoError(t, err)
@@ -372,8 +405,11 @@ func Test_service(t *testing.T) {
 
 			repo := NewMockedRepository(ctrl)
 			repo.EXPECT().FindByUsername(t.Context(), usr.Username).Return(usr, nil)
+			repo.EXPECT().
+				RecordLoginFailure(t.Context(), usr.ID, 5, gomock.Any()).
+				Return(&LoginLockout{FailedAttempts: 1}, nil)
 
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			outcome, result, err := svc.Authenticate(t.Context(), usr.Username, "wrongpassword", "")
 
 			require.Error(t, err)
@@ -397,7 +433,7 @@ func Test_service(t *testing.T) {
 			repo := NewMockedRepository(ctrl)
 			repo.EXPECT().FindByUsername(t.Context(), usr.Username).Return(usr, nil)
 
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			outcome, result, err := svc.Authenticate(t.Context(), usr.Username, password, "")
 
 			assert.NoError(t, err)
@@ -416,8 +452,11 @@ func Test_service(t *testing.T) {
 
 			repo := NewMockedRepository(ctrl)
 			repo.EXPECT().FindByUsername(t.Context(), usr.Username).Return(usr, nil)
+			repo.EXPECT().
+				RecordLoginFailure(t.Context(), usr.ID, 5, gomock.Any()).
+				Return(&LoginLockout{FailedAttempts: 1}, nil)
 
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			outcome, result, err := svc.Authenticate(t.Context(), usr.Username, password, "000000")
 
 			assert.NoError(t, err)
@@ -441,7 +480,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().FindByUsername(t.Context(), usr.Username).Return(usr, nil)
 			repo.EXPECT().TryUpdateLastUsedTOTPCode(t.Context(), usr.ID, code).Return(true, nil)
 
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			outcome, result, err := svc.Authenticate(t.Context(), usr.Username, password, code)
 
 			assert.NoError(t, err)
@@ -464,13 +503,159 @@ func Test_service(t *testing.T) {
 			repo := NewMockedRepository(ctrl)
 			repo.EXPECT().FindByUsername(t.Context(), usr.Username).Return(usr, nil)
 			repo.EXPECT().TryUpdateLastUsedTOTPCode(t.Context(), usr.ID, code).Return(false, nil)
+			repo.EXPECT().
+				RecordLoginFailure(t.Context(), usr.ID, 5, gomock.Any()).
+				Return(&LoginLockout{FailedAttempts: 1}, nil)
 
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			outcome, result, err := svc.Authenticate(t.Context(), usr.Username, password, code)
 
 			assert.NoError(t, err)
 			assert.Nil(t, result)
 			assert.Equal(t, AuthenticationFailed, outcome)
+		})
+
+		t.Run("returns invalid credentials when account is locked", func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			defer ctrl.Finish()
+
+			usr := newUser()
+			usr.PasswordHash = hash
+			usr.PasswordSalt = salt
+			lockedUntil := time.Now().Add(time.Minute)
+			usr.LoginLockout = LoginLockout{FailedAttempts: 5, LockedUntil: &lockedUntil}
+
+			repo := NewMockedRepository(ctrl)
+			repo.EXPECT().FindByUsername(t.Context(), usr.Username).Return(usr, nil)
+
+			svc, _ := newTestService(repo, cfg)
+			outcome, result, err := svc.Authenticate(t.Context(), usr.Username, password, "")
+
+			require.Error(t, err)
+			assert.Nil(t, result)
+			assert.Equal(t, AuthenticationFailed, outcome)
+
+			var coreErr *coreerror.CoreError
+			require.ErrorAs(t, err, &coreErr)
+			assert.Equal(t, i18n.K.CoreUserInvalidCredentials, coreErr.Message.Key)
+		})
+
+		t.Run("resets an expired lock before verifying credentials", func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			defer ctrl.Finish()
+
+			usr := newUser()
+			usr.PasswordHash = hash
+			usr.PasswordSalt = salt
+			expired := time.Now().Add(-time.Minute)
+			usr.LoginLockout = LoginLockout{FailedAttempts: 5, LockedUntil: &expired}
+
+			repo := NewMockedRepository(ctrl)
+			repo.EXPECT().FindByUsername(t.Context(), usr.Username).Return(usr, nil)
+			repo.EXPECT().ResetLoginLockout(t.Context(), usr.ID).Return(new("testuser"), nil)
+
+			svc, _ := newTestService(repo, cfg)
+			outcome, result, err := svc.Authenticate(t.Context(), usr.Username, password, "")
+
+			assert.NoError(t, err)
+			assert.Equal(t, usr, result)
+			assert.Equal(t, AuthenticationSuccessful, outcome)
+		})
+
+		t.Run("resets the lockout after a successful login", func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			defer ctrl.Finish()
+
+			usr := newUser()
+			usr.PasswordHash = hash
+			usr.PasswordSalt = salt
+			usr.LoginLockout = LoginLockout{FailedAttempts: 3}
+
+			repo := NewMockedRepository(ctrl)
+			repo.EXPECT().FindByUsername(t.Context(), usr.Username).Return(usr, nil)
+			repo.EXPECT().ResetLoginLockout(t.Context(), usr.ID).Return(new("testuser"), nil)
+
+			svc, _ := newTestService(repo, cfg)
+			outcome, result, err := svc.Authenticate(t.Context(), usr.Username, password, "")
+
+			assert.NoError(t, err)
+			assert.Equal(t, usr, result)
+			assert.Equal(t, AuthenticationSuccessful, outcome)
+		})
+
+		t.Run("does not record failures when the policy is disabled", func(t *testing.T) {
+			t.Setenv("NGINX_IGNITION_SECURITY_LOGIN_POLICY_ENABLED", "false")
+
+			ctrl := gomock.NewController(t)
+			defer ctrl.Finish()
+
+			usr := newUser()
+			usr.PasswordHash = hash
+			usr.PasswordSalt = salt
+
+			repo := NewMockedRepository(ctrl)
+			repo.EXPECT().FindByUsername(t.Context(), usr.Username).Return(usr, nil)
+
+			svc, _ := newTestService(repo, cfg)
+			outcome, result, err := svc.Authenticate(t.Context(), usr.Username, "wrongpassword", "")
+
+			require.Error(t, err)
+			assert.Nil(t, result)
+			assert.Equal(t, AuthenticationFailed, outcome)
+		})
+	})
+
+	t.Run("Unlock", func(t *testing.T) {
+		t.Run("clears the lockout", func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			defer ctrl.Finish()
+
+			id := uuid.New()
+
+			repo := NewMockedRepository(ctrl)
+			repo.EXPECT().ResetLoginLockout(t.Context(), id).Return(new("testuser"), nil)
+
+			cfg := &configuration.Configuration{}
+			svc, _ := newTestService(repo, cfg)
+			err := svc.Unlock(t.Context(), id)
+
+			assert.NoError(t, err)
+		})
+
+		t.Run("succeeds when the user is already unlocked", func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			defer ctrl.Finish()
+
+			id := uuid.New()
+
+			repo := NewMockedRepository(ctrl)
+			repo.EXPECT().ResetLoginLockout(t.Context(), id).Return(new("testuser"), nil)
+
+			cfg := &configuration.Configuration{}
+			svc, _ := newTestService(repo, cfg)
+			err := svc.Unlock(t.Context(), id)
+
+			assert.NoError(t, err)
+		})
+
+		t.Run("returns not found when user does not exist", func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			defer ctrl.Finish()
+
+			id := uuid.New()
+
+			repo := NewMockedRepository(ctrl)
+			repo.EXPECT().ResetLoginLockout(t.Context(), id).Return(nil, nil)
+
+			cfg := &configuration.Configuration{}
+			svc, _ := newTestService(repo, cfg)
+			err := svc.Unlock(t.Context(), id)
+
+			require.Error(t, err)
+
+			var coreErr *coreerror.CoreError
+			require.ErrorAs(t, err, &coreErr)
+			assert.Equal(t, i18n.K.CoreUserNotFoundById, coreErr.Message.Key)
 		})
 	})
 
@@ -497,7 +682,7 @@ func Test_service(t *testing.T) {
 				})
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			err := svc.UpdateProfile(t.Context(), usr.ID, newName, newUsername)
 
 			assert.NoError(t, err)
@@ -515,7 +700,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().FindByUsername(t.Context(), "takenuser").Return(otherUser, nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			err := svc.UpdateProfile(t.Context(), usr.ID, "Updated Name", "takenuser")
 
 			assert.Error(t, err)
@@ -532,7 +717,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().FindByUsername(t.Context(), usr.Username).Return(usr, nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			err := svc.UpdateProfile(t.Context(), usr.ID, "ab", usr.Username)
 
 			assert.Error(t, err)
@@ -550,7 +735,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().IsEnabledByID(t.Context(), id).Return(true, nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			enabled, err := svc.GetStatus(t.Context(), id)
 
 			assert.NoError(t, err)
@@ -570,7 +755,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().FindByID(t.Context(), usr.ID).Return(usr, nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			status, err := svc.GetTOTPStatus(t.Context(), usr.ID)
 
 			assert.NoError(t, err)
@@ -588,7 +773,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().FindByID(t.Context(), usr.ID).Return(usr, nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			status, err := svc.GetTOTPStatus(t.Context(), usr.ID)
 
 			assert.NoError(t, err)
@@ -606,7 +791,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().FindByID(t.Context(), usr.ID).Return(usr, nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			status, err := svc.GetTOTPStatus(t.Context(), usr.ID)
 
 			assert.NoError(t, err)
@@ -631,7 +816,7 @@ func Test_service(t *testing.T) {
 			})
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			err := svc.DisableTOTP(t.Context(), usr.ID)
 
 			assert.NoError(t, err)
@@ -654,7 +839,7 @@ func Test_service(t *testing.T) {
 			})
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			url, err := svc.EnableTOTP(t.Context(), usr.ID)
 
 			assert.NoError(t, err)
@@ -684,7 +869,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().TryUpdateLastUsedTOTPCode(t.Context(), usr.ID, code).Return(true, nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			ok, err := svc.ActivateTOTP(t.Context(), usr.ID, code)
 
 			assert.NoError(t, err)
@@ -702,7 +887,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().FindByID(t.Context(), usr.ID).Return(usr, nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			ok, err := svc.ActivateTOTP(t.Context(), usr.ID, "000000")
 
 			assert.NoError(t, err)
@@ -725,7 +910,7 @@ func Test_service(t *testing.T) {
 				Return(expected, nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			result, err := svc.ListAPITokens(t.Context(), usr.ID, 25, 0, nil)
 
 			assert.NoError(t, err)
@@ -742,7 +927,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().FindByID(t.Context(), id).Return(nil, nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			result, err := svc.ListAPITokens(t.Context(), id, 25, 0, nil)
 
 			assert.Error(t, err)
@@ -774,7 +959,7 @@ func Test_service(t *testing.T) {
 			)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			result, err := svc.CreateAPIToken(t.Context(), usr.ID, request)
 
 			assert.NoError(t, err)
@@ -796,7 +981,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().CreateToken(t.Context(), gomock.Any()).Return(nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			result, err := svc.CreateAPIToken(t.Context(), usr.ID, request)
 
 			assert.NoError(t, err)
@@ -816,7 +1001,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().ExistsTokenByName(t.Context(), usr.ID, "Automation").Return(true, nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			result, err := svc.CreateAPIToken(t.Context(), usr.ID, request)
 
 			assert.Error(t, err)
@@ -836,7 +1021,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().CreateToken(t.Context(), gomock.Any()).Return(expectedErr)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			result, err := svc.CreateAPIToken(
 				t.Context(),
 				usr.ID,
@@ -861,7 +1046,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().DeleteTokenByID(t.Context(), usr.ID, token.ID).Return(nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			err := svc.DeleteAPIToken(t.Context(), usr.ID, token.ID)
 
 			assert.NoError(t, err)
@@ -877,7 +1062,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().FindTokenByID(t.Context(), usr.ID, gomock.Any()).Return(nil, nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			err := svc.DeleteAPIToken(t.Context(), usr.ID, uuid.New())
 
 			assert.Error(t, err)
@@ -896,7 +1081,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().FindTokenByID(t.Context(), usr.ID, expected.ID).Return(expected, nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			result, err := svc.FindAPIToken(t.Context(), usr.ID, expected.ID)
 
 			assert.NoError(t, err)
@@ -913,7 +1098,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().FindTokenByID(t.Context(), usr.ID, gomock.Any()).Return(nil, nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			result, err := svc.FindAPIToken(t.Context(), usr.ID, uuid.New())
 
 			assert.NoError(t, err)
@@ -942,7 +1127,7 @@ func Test_service(t *testing.T) {
 				SaveAndDeleteSessions(t.Context(), gomock.Any(), &currentSessionID).
 				Return(nil)
 
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			err := svc.UpdatePassword(
 				t.Context(),
 				usr.ID,
@@ -965,7 +1150,7 @@ func Test_service(t *testing.T) {
 			repo := NewMockedRepository(ctrl)
 			repo.EXPECT().FindByID(t.Context(), usr.ID).Return(usr, nil)
 
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			err := svc.UpdatePassword(
 				t.Context(),
 				usr.ID,
@@ -990,7 +1175,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().SaveSession(t.Context(), gomock.Any()).Return(nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			result, err := svc.StartSession(t.Context(), usr.ID, expiresAt)
 
 			require.NoError(t, err)
@@ -1011,7 +1196,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().SaveSession(t.Context(), gomock.Any()).Return(expectedErr)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			result, err := svc.StartSession(t.Context(), uuid.New(), time.Now().Add(time.Hour))
 
 			assert.Error(t, err)
@@ -1026,7 +1211,7 @@ func Test_service(t *testing.T) {
 			repo := NewMockedRepository(ctrl)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			result, err := svc.StartSession(t.Context(), uuid.New(), time.Now())
 
 			assert.Error(t, err)
@@ -1046,7 +1231,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().FindSession(t.Context(), expected.ID).Return(expected, nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			result, err := svc.FindSession(t.Context(), expected.ID)
 
 			assert.NoError(t, err)
@@ -1063,7 +1248,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().FindSession(t.Context(), id).Return(nil, nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			result, err := svc.FindSession(t.Context(), id)
 
 			assert.NoError(t, err)
@@ -1082,7 +1267,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().DeleteSession(t.Context(), id).Return(nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			err := svc.StopSession(t.Context(), id)
 
 			assert.NoError(t, err)
@@ -1105,7 +1290,7 @@ func Test_service(t *testing.T) {
 				Return(nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			result, err := svc.RotateSession(
 				t.Context(),
 				sessionID,
@@ -1134,7 +1319,7 @@ func Test_service(t *testing.T) {
 				Return(expectedErr)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			result, err := svc.RotateSession(
 				t.Context(),
 				uuid.New(),
@@ -1155,7 +1340,7 @@ func Test_service(t *testing.T) {
 			repo := NewMockedRepository(ctrl)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			result, err := svc.RotateSession(
 				t.Context(),
 				uuid.New(),
@@ -1178,7 +1363,7 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().DeleteExpiredSessions(t.Context()).Return(nil)
 
 			cfg := &configuration.Configuration{}
-			svc, _ := newCommands(repo, cfg)
+			svc, _ := newTestService(repo, cfg)
 			err := svc.deleteExpiredSessions(t.Context())
 
 			assert.NoError(t, err)

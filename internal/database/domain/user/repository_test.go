@@ -825,4 +825,87 @@ func runRepositoryTests(t *testing.T, db *database.Database) {
 			assert.NotNil(t, saved)
 		})
 	})
+
+	t.Run("RecordLoginFailure", func(t *testing.T) {
+		t.Run("increments failures and locks when reaching the maximum", func(t *testing.T) {
+			usr := newUser()
+			require.NoError(t, repo.Save(t.Context(), usr))
+
+			lockout, err := repo.RecordLoginFailure(
+				t.Context(),
+				usr.ID,
+				1,
+				time.Now().Add(time.Minute),
+			)
+			require.NoError(t, err)
+			require.NotNil(t, lockout)
+
+			assert.Equal(t, 1, lockout.FailedAttempts)
+			require.NotNil(t, lockout.LockedUntil)
+
+			saved, err := repo.FindByID(t.Context(), usr.ID)
+			require.NoError(t, err)
+			assert.Equal(t, 1, saved.LoginLockout.FailedAttempts)
+			require.NotNil(t, saved.LoginLockout.LockedUntil)
+		})
+
+		t.Run("increments failures without locking below the maximum", func(t *testing.T) {
+			usr := newUser()
+			require.NoError(t, repo.Save(t.Context(), usr))
+
+			lockout, err := repo.RecordLoginFailure(
+				t.Context(),
+				usr.ID,
+				5,
+				time.Now().Add(time.Minute),
+			)
+			require.NoError(t, err)
+			require.NotNil(t, lockout)
+
+			assert.Equal(t, 1, lockout.FailedAttempts)
+			assert.Nil(t, lockout.LockedUntil)
+		})
+
+		t.Run("returns nil when the user does not exist", func(t *testing.T) {
+			lockout, err := repo.RecordLoginFailure(t.Context(), uuid.New(), 5, time.Now())
+			require.NoError(t, err)
+			assert.Nil(t, lockout)
+		})
+	})
+
+	t.Run("ResetLoginLockout", func(t *testing.T) {
+		t.Run("clears the failures and the lock", func(t *testing.T) {
+			usr := newUser()
+			require.NoError(t, repo.Save(t.Context(), usr))
+
+			_, err := repo.RecordLoginFailure(t.Context(), usr.ID, 1, time.Now().Add(time.Minute))
+			require.NoError(t, err)
+
+			username, err := repo.ResetLoginLockout(t.Context(), usr.ID)
+			require.NoError(t, err)
+			require.NotNil(t, username)
+			assert.Equal(t, usr.Username, *username)
+
+			saved, err := repo.FindByID(t.Context(), usr.ID)
+			require.NoError(t, err)
+			assert.Equal(t, 0, saved.LoginLockout.FailedAttempts)
+			assert.Nil(t, saved.LoginLockout.LockedUntil)
+		})
+
+		t.Run("returns the login when the user is already unlocked", func(t *testing.T) {
+			usr := newUser()
+			require.NoError(t, repo.Save(t.Context(), usr))
+
+			username, err := repo.ResetLoginLockout(t.Context(), usr.ID)
+			require.NoError(t, err)
+			require.NotNil(t, username)
+			assert.Equal(t, usr.Username, *username)
+		})
+
+		t.Run("returns nil when the user does not exist", func(t *testing.T) {
+			username, err := repo.ResetLoginLockout(t.Context(), uuid.New())
+			require.NoError(t, err)
+			assert.Nil(t, username)
+		})
+	})
 }

@@ -2,6 +2,7 @@ package user
 
 import (
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
@@ -34,6 +35,8 @@ func Test_Converter(t *testing.T) {
 				TrafficStatsAccessLevel: "READ_ONLY",
 				TotpSecret:              new("secret"),
 				TotpValidated:           true,
+				LoginFailedAttempts:     3,
+				LockedUntil:             new(time.Now()),
 			}
 
 			domain := toDomain(model)
@@ -44,6 +47,8 @@ func Test_Converter(t *testing.T) {
 			assert.Equal(t, model.Username, domain.Username)
 			assert.Equal(t, model.PasswordHash, domain.PasswordHash)
 			assert.Equal(t, model.PasswordSalt, domain.PasswordSalt)
+			assert.Equal(t, model.LoginFailedAttempts, domain.LoginLockout.FailedAttempts)
+			assert.Equal(t, model.LockedUntil, domain.LoginLockout.LockedUntil)
 			assert.Equal(t, user.AccessLevel(model.HostsAccessLevel), domain.Permissions.Hosts)
 			assert.Equal(t, user.AccessLevel(model.StreamsAccessLevel), domain.Permissions.Streams)
 			assert.Equal(
@@ -133,6 +138,10 @@ func Test_Converter(t *testing.T) {
 					Secret:    new("secret"),
 					Validated: true,
 				},
+				LoginLockout: user.LoginLockout{
+					FailedAttempts: 4,
+					LockedUntil:    new(time.Now()),
+				},
 			}
 
 			model := toModel(domain)
@@ -143,6 +152,8 @@ func Test_Converter(t *testing.T) {
 			assert.Equal(t, domain.Username, model.Username)
 			assert.Equal(t, domain.PasswordHash, model.PasswordHash)
 			assert.Equal(t, domain.PasswordSalt, model.PasswordSalt)
+			assert.Equal(t, domain.LoginLockout.FailedAttempts, model.LoginFailedAttempts)
+			assert.Equal(t, domain.LoginLockout.LockedUntil, model.LockedUntil)
 			assert.Equal(t, string(domain.Permissions.Hosts), model.HostsAccessLevel)
 			assert.Equal(t, string(domain.Permissions.Streams), model.StreamsAccessLevel)
 			assert.Equal(t, string(domain.Permissions.Certificates), model.CertificatesAccessLevel)

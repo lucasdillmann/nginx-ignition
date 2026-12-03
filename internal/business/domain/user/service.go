@@ -11,6 +11,7 @@ import (
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/configuration"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/coreerror"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/i18n"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/log"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/pagination"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/validation"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/user/passwordhash"
@@ -19,12 +20,18 @@ import (
 type service struct {
 	repository    Repository
 	configuration *configuration.Configuration
+	loginPolicy   *loginPolicy
 }
 
-func newService(repository Repository, cfg *configuration.Configuration) *service {
+func newService(
+	repository Repository,
+	cfg *configuration.Configuration,
+	policy *loginPolicy,
+) *service {
 	return &service{
 		repository:    repository,
 		configuration: cfg,
+		loginPolicy:   policy,
 	}
 }
 
@@ -44,6 +51,31 @@ func (s *service) Authenticate(
 		)
 	}
 
+	now := time.Now()
+
+	if s.loginPolicy.enabled && usr.LoginLockout.IsLocked(now) {
+		log.Warnf(
+			"Login attempt for user %q rejected: account is locked until %s",
+			usr.Username,
+			usr.LoginLockout.LockedUntil.Format(time.RFC3339),
+		)
+
+		return AuthenticationFailed, nil, coreerror.New(
+			i18n.M(ctx, i18n.K.CoreUserInvalidCredentials),
+			true,
+		)
+	}
+
+	if s.loginPolicy.enabled && usr.LoginLockout.LockedUntil != nil {
+		_, err = s.repository.ResetLoginLockout(ctx, usr.ID)
+		if err != nil {
+			return AuthenticationFailed, nil, err
+		}
+
+		usr.LoginLockout = LoginLockout{}
+		log.Infof("Lockout for user %q expired; failed login attempts reset", usr.Username)
+	}
+
 	passwordMatches, err := passwordhash.New(s.configuration).
 		Verify(password, usr.PasswordHash, usr.PasswordSalt)
 	if err != nil {
@@ -51,34 +83,131 @@ func (s *service) Authenticate(
 	}
 
 	if !passwordMatches {
+		err = s.registerLoginFailure(ctx, usr, now, "invalid password")
+		if err != nil {
+			return AuthenticationFailed, nil, err
+		}
+
 		return AuthenticationFailed, nil, coreerror.New(
 			i18n.M(ctx, i18n.K.CoreUserInvalidCredentials),
 			true,
 		)
 	}
 
-	totpData := usr.TOTP
-	if totpData.Validated && totpData.Secret != nil && strings.TrimSpace(*totpData.Secret) != "" {
-		if strings.TrimSpace(code) == "" {
-			return AuthenticationMissingTOTP, nil, nil
-		}
+	outcome, err := s.authenticateTOTP(ctx, usr, code, now)
+	if err != nil {
+		return AuthenticationFailed, nil, err
+	}
 
-		if !totp.Validate(code, *totpData.Secret) {
-			return AuthenticationFailed, nil, nil
-		}
+	if outcome != AuthenticationSuccessful {
+		return outcome, nil, nil
+	}
 
-		updated, err := s.repository.TryUpdateLastUsedTOTPCode(ctx, usr.ID, code)
-		if err != nil || !updated {
+	if !usr.LoginLockout.IsEmpty() {
+		_, err = s.repository.ResetLoginLockout(ctx, usr.ID)
+		if err != nil {
 			return AuthenticationFailed, nil, err
 		}
 
-		usr.TOTP.LastUsedCodes = append([]string{code}, usr.TOTP.LastUsedCodes...)
-		if len(usr.TOTP.LastUsedCodes) > 3 {
-			usr.TOTP.LastUsedCodes = usr.TOTP.LastUsedCodes[:3]
-		}
+		usr.LoginLockout = LoginLockout{}
+		log.Infof("User %q authenticated successfully; failed login attempts reset", usr.Username)
 	}
 
 	return AuthenticationSuccessful, usr, nil
+}
+
+func (s *service) authenticateTOTP(
+	ctx context.Context,
+	usr *User,
+	code string,
+	now time.Time,
+) (AuthenticationOutcome, error) {
+	totpData := usr.TOTP
+	if !totpData.Validated || totpData.Secret == nil || strings.TrimSpace(*totpData.Secret) == "" {
+		return AuthenticationSuccessful, nil
+	}
+
+	if strings.TrimSpace(code) == "" {
+		return AuthenticationMissingTOTP, nil
+	}
+
+	if !totp.Validate(code, *totpData.Secret) {
+		err := s.registerLoginFailure(ctx, usr, now, "invalid two-factor code")
+		if err != nil {
+			return AuthenticationFailed, err
+		}
+
+		return AuthenticationFailed, nil
+	}
+
+	updated, err := s.repository.TryUpdateLastUsedTOTPCode(ctx, usr.ID, code)
+	if err != nil {
+		return AuthenticationFailed, err
+	}
+
+	if !updated {
+		err = s.registerLoginFailure(ctx, usr, now, "reused two-factor code")
+		if err != nil {
+			return AuthenticationFailed, err
+		}
+
+		return AuthenticationFailed, nil
+	}
+
+	usr.TOTP.LastUsedCodes = append([]string{code}, usr.TOTP.LastUsedCodes...)
+	if len(usr.TOTP.LastUsedCodes) > 3 {
+		usr.TOTP.LastUsedCodes = usr.TOTP.LastUsedCodes[:3]
+	}
+
+	return AuthenticationSuccessful, nil
+}
+
+func (s *service) registerLoginFailure(
+	ctx context.Context,
+	usr *User,
+	now time.Time,
+	reason string,
+) error {
+	if !s.loginPolicy.enabled {
+		return nil
+	}
+
+	lockout, err := s.repository.RecordLoginFailure(
+		ctx,
+		usr.ID,
+		s.loginPolicy.maxConsecutiveFailures,
+		now.Add(time.Duration(s.loginPolicy.lockSeconds)*time.Second),
+	)
+	if err != nil {
+		return err
+	}
+
+	if lockout == nil {
+		return nil
+	}
+
+	usr.LoginLockout = *lockout
+
+	if lockout.LockedUntil != nil {
+		log.Warnf(
+			"User %q reached the maximum of %d consecutive failed login attempts and is locked until %s",
+			usr.Username,
+			s.loginPolicy.maxConsecutiveFailures,
+			lockout.LockedUntil.Format(time.RFC3339),
+		)
+
+		return nil
+	}
+
+	log.Warnf(
+		"Failed login attempt for user %q (%s): %d of %d attempts used",
+		usr.Username,
+		reason,
+		lockout.FailedAttempts,
+		s.loginPolicy.maxConsecutiveFailures,
+	)
+
+	return nil
 }
 
 func (s *service) UpdatePassword(
@@ -160,6 +289,7 @@ func (s *service) UpdateProfile(
 		PasswordSalt: databaseState.PasswordSalt,
 		Permissions:  databaseState.Permissions,
 		TOTP:         databaseState.TOTP,
+		LoginLockout: databaseState.LoginLockout,
 	}
 
 	if err := newValidator(s.repository).validate(
@@ -177,6 +307,21 @@ func (s *service) UpdateProfile(
 
 func (s *service) Get(ctx context.Context, id uuid.UUID) (*User, error) {
 	return s.repository.FindByID(ctx, id)
+}
+
+func (s *service) Unlock(ctx context.Context, id uuid.UUID) error {
+	username, err := s.repository.ResetLoginLockout(ctx, id)
+	if err != nil {
+		return err
+	}
+
+	if username == nil {
+		return coreerror.New(i18n.M(ctx, i18n.K.CoreUserNotFoundById), true)
+	}
+
+	log.Infof("User %q was unlocked by an administrator", *username)
+
+	return nil
 }
 
 func (s *service) Delete(ctx context.Context, id uuid.UUID) error {
@@ -207,6 +352,7 @@ func (s *service) Save(ctx context.Context, request *SaveRequest, currentUserID 
 	}
 
 	var totpValue TOTP
+	var loginLockout LoginLockout
 	if request.Password == nil && databaseState != nil {
 		passwordHash = databaseState.PasswordHash
 		passwordSalt = databaseState.PasswordSalt
@@ -216,6 +362,10 @@ func (s *service) Save(ctx context.Context, request *SaveRequest, currentUserID 
 		if err != nil {
 			return err
 		}
+	}
+
+	if databaseState != nil {
+		loginLockout = databaseState.LoginLockout
 	}
 
 	if request.RemoveTOTP {
@@ -232,6 +382,7 @@ func (s *service) Save(ctx context.Context, request *SaveRequest, currentUserID 
 		PasswordSalt: passwordSalt,
 		Permissions:  request.Permissions,
 		TOTP:         totpValue,
+		LoginLockout: loginLockout,
 	}
 
 	if err := newValidator(s.repository).validate(

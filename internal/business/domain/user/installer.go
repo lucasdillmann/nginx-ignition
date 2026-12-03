@@ -6,8 +6,7 @@ import (
 )
 
 func Install() error {
-	err := container.Provide(newCommands)
-	if err != nil {
+	if err := container.Provide(newLoginPolicy, newCommands); err != nil {
 		return err
 	}
 
@@ -17,7 +16,8 @@ func Install() error {
 func newCommands(
 	repository Repository,
 	cfg *configuration.Configuration,
+	policy *loginPolicy,
 ) (*service, Commands) {
-	serviceInstance := newService(repository, cfg)
+	serviceInstance := newService(repository, cfg, policy)
 	return serviceInstance, serviceInstance
 }

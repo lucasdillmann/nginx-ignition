@@ -101,6 +101,70 @@ func (r *repository) FindByUsername(ctx context.Context, username string) (*user
 	return new(toDomain(&model)), nil
 }
 
+func (r *repository) RecordLoginFailure(
+	ctx context.Context,
+	id uuid.UUID,
+	maxFailures int,
+	lockUntil time.Time,
+) (*user.LoginLockout, error) {
+	result, err := r.database.Update().
+		Model((*userModel)(nil)).
+		Set("login_failed_attempts = login_failed_attempts + 1").
+		Set(
+			"locked_until = CASE WHEN login_failed_attempts + 1 >= ? THEN ? ELSE locked_until END",
+			maxFailures,
+			lockUntil,
+		).
+		Where(constants.ByIDFilter, id).
+		Exec(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return nil, err
+	}
+
+	if affected == 0 {
+		return nil, nil
+	}
+
+	var model userModel
+	err = r.database.Select().Model(&model).Where(constants.ByIDFilter, id).Scan(ctx)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	lockout := toDomain(&model).LoginLockout
+	return &lockout, nil
+}
+
+func (r *repository) ResetLoginLockout(ctx context.Context, id uuid.UUID) (*string, error) {
+	var username string
+
+	err := r.database.Update().
+		Model((*userModel)(nil)).
+		Set("login_failed_attempts = 0").
+		Set("locked_until = NULL").
+		Where(constants.ByIDFilter, id).
+		Returning("username").
+		Scan(ctx, &username)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &username, nil
+}
+
 func (r *repository) FindPage(
 	ctx context.Context,
 	pageSize, pageNumber int,

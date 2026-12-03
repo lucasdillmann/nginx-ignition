@@ -62,6 +62,10 @@ export default class UserGateway {
         return this.client.delete(`/${id}`)
     }
 
+    async unlockById(id: string): Promise<ApiResponse<void>> {
+        return this.client.post(`/${id}/unlock`)
+    }
+
     async post(user: UserRequest): Promise<ApiResponse<GenericCreateResponse>> {
         return this.client.post("", user)
     }
