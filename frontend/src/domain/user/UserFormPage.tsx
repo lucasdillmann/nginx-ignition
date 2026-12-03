@@ -268,7 +268,9 @@ export default class UserFormPage extends React.Component<unknown, UserFormState
     private async unlock() {
         if (this.userId === undefined) return
 
-        return UnlockUserAction.execute(this.userId).then(() => {
+        return UnlockUserAction.execute(this.userId).then(success => {
+            if (!success) return
+
             this.setState({ lock: undefined })
             this.updateShellConfig(true, false)
         })

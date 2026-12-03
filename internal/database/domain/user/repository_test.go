@@ -153,6 +153,21 @@ func runRepositoryTests(t *testing.T, db *database.Database) {
 			assert.Equal(t, "Updated User", saved.Name)
 			assert.False(t, saved.Enabled)
 		})
+
+		t.Run("does not overwrite login lockout state on ordinary updates", func(t *testing.T) {
+			cmd := newUser()
+			require.NoError(t, repo.Save(t.Context(), cmd))
+
+			_, err := repo.RecordLoginFailure(t.Context(), cmd.ID, 1, time.Now().Add(time.Hour))
+			require.NoError(t, err)
+
+			require.NoError(t, repo.Save(t.Context(), cmd))
+
+			saved, err := repo.FindByID(t.Context(), cmd.ID)
+			require.NoError(t, err)
+			assert.Equal(t, 1, saved.LoginLockout.FailedAttempts)
+			require.NotNil(t, saved.LoginLockout.LockedUntil)
+		})
 	})
 
 	t.Run("FindByUsername", func(t *testing.T) {
@@ -906,6 +921,65 @@ func runRepositoryTests(t *testing.T, db *database.Database) {
 			username, err := repo.ResetLoginLockout(t.Context(), uuid.New())
 			require.NoError(t, err)
 			assert.Nil(t, username)
+		})
+	})
+
+	t.Run("ClearExpiredLockout", func(t *testing.T) {
+		t.Run(
+			"clears the expired lock only when the stored expiry still matches",
+			func(t *testing.T) {
+				usr := newUser()
+				require.NoError(t, repo.Save(t.Context(), usr))
+
+				expired := time.Now().Add(-time.Minute).UTC()
+				_, err := repo.RecordLoginFailure(t.Context(), usr.ID, 1, expired)
+				require.NoError(t, err)
+
+				cleared, err := repo.ClearExpiredLockout(t.Context(), usr.ID, expired)
+				require.NoError(t, err)
+				assert.True(t, cleared)
+
+				saved, err := repo.FindByID(t.Context(), usr.ID)
+				require.NoError(t, err)
+				assert.Equal(t, 0, saved.LoginLockout.FailedAttempts)
+				assert.Nil(t, saved.LoginLockout.LockedUntil)
+			},
+		)
+
+		t.Run("does not clear when a new lock has been recorded concurrently", func(t *testing.T) {
+			usr := newUser()
+			require.NoError(t, repo.Save(t.Context(), usr))
+
+			expired := time.Now().Add(-time.Minute).UTC()
+			_, err := repo.RecordLoginFailure(t.Context(), usr.ID, 1, expired)
+			require.NoError(t, err)
+
+			future := time.Now().Add(time.Hour).UTC()
+			_, err = repo.RecordLoginFailure(t.Context(), usr.ID, 1, future)
+			require.NoError(t, err)
+
+			cleared, err := repo.ClearExpiredLockout(t.Context(), usr.ID, expired)
+			require.NoError(t, err)
+			assert.False(t, cleared)
+
+			saved, err := repo.FindByID(t.Context(), usr.ID)
+			require.NoError(t, err)
+			require.NotNil(t, saved.LoginLockout.LockedUntil)
+			assert.True(t, saved.LoginLockout.LockedUntil.After(time.Now()))
+		})
+
+		t.Run("does not clear when the lock was already cleared", func(t *testing.T) {
+			usr := newUser()
+			require.NoError(t, repo.Save(t.Context(), usr))
+
+			expired := time.Now().Add(-time.Minute).UTC()
+			_, err := repo.RecordLoginFailure(t.Context(), usr.ID, 1, expired)
+			require.NoError(t, err)
+			_, err = repo.ResetLoginLockout(t.Context(), usr.ID)
+			require.NoError(t, err)
+			cleared, err := repo.ClearExpiredLockout(t.Context(), usr.ID, expired)
+			require.NoError(t, err)
+			assert.False(t, cleared)
 		})
 	})
 }

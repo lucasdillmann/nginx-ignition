@@ -10,11 +10,17 @@ class UnlockUserAction {
         this.service = new UserService()
     }
 
-    async execute(userId: string): Promise<void> {
+    async execute(userId: string): Promise<boolean> {
         return UserConfirmation.ask(MessageKey.FrontendUserUnlockConfirmation)
             .then(() => this.service.unlock(userId))
-            .then(() => Notification.success(MessageKey.FrontendUserUnlockedTitle, MessageKey.CommonSuccessMessage))
-            .catch(() => Notification.error(MessageKey.CommonThatDidntWork, MessageKey.CommonUnexpectedErrorTryAgain))
+            .then(() => {
+                Notification.success(MessageKey.FrontendUserUnlockedTitle, MessageKey.CommonSuccessMessage)
+                return true
+            })
+            .catch(() => {
+                Notification.error(MessageKey.CommonThatDidntWork, MessageKey.CommonUnexpectedErrorTryAgain)
+                return false
+            })
     }
 }
 

@@ -21,6 +21,7 @@ type Repository interface {
 		lockUntil time.Time,
 	) (*LoginLockout, error)
 	ResetLoginLockout(ctx context.Context, id uuid.UUID) (*string, error)
+	ClearExpiredLockout(ctx context.Context, id uuid.UUID, expiredUntil time.Time) (bool, error)
 	FindPage(
 		ctx context.Context,
 		pageSize, pageNumber int,

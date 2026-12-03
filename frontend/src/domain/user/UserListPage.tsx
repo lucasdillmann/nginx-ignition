@@ -130,7 +130,9 @@ export default class UserListPage extends React.PureComponent {
             return AccessDeniedModal.show()
         }
 
-        return UnlockUserAction.execute(user.id).then(() => this.table.current?.refresh())
+        return UnlockUserAction.execute(user.id).then(success => {
+            if (success) this.table.current?.refresh()
+        })
     }
 
     private fetchData(pageSize: number, pageNumber: number, searchTerms?: string): Promise<PageResponse<UserResponse>> {

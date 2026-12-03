@@ -165,6 +165,30 @@ func (r *repository) ResetLoginLockout(ctx context.Context, id uuid.UUID) (*stri
 	return &username, nil
 }
 
+func (r *repository) ClearExpiredLockout(
+	ctx context.Context,
+	id uuid.UUID,
+	expiredUntil time.Time,
+) (bool, error) {
+	result, err := r.database.Update().
+		Model((*userModel)(nil)).
+		Set("login_failed_attempts = 0").
+		Set("locked_until = NULL").
+		Where(constants.ByIDFilter, id).
+		Where("locked_until = ?", expiredUntil).
+		Exec(ctx)
+	if err != nil {
+		return false, err
+	}
+
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return false, err
+	}
+
+	return affected > 0, nil
+}
+
 func (r *repository) FindPage(
 	ctx context.Context,
 	pageSize, pageNumber int,
@@ -349,7 +373,11 @@ func (r *repository) upsert(ctx context.Context, transaction bun.Tx, u *user.Use
 
 	model := toModel(u)
 	if exists {
-		_, err = transaction.NewUpdate().Model(&model).Where(constants.ByIDFilter, u.ID).Exec(ctx)
+		_, err = transaction.NewUpdate().
+			Model(&model).
+			Where(constants.ByIDFilter, u.ID).
+			ExcludeColumn("login_failed_attempts", "locked_until").
+			Exec(ctx)
 	} else {
 		_, err = transaction.NewInsert().Model(&model).Exec(ctx)
 	}

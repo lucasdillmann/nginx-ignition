@@ -552,7 +552,7 @@ func Test_service(t *testing.T) {
 
 			repo := NewMockedRepository(ctrl)
 			repo.EXPECT().FindByUsername(t.Context(), usr.Username).Return(usr, nil)
-			repo.EXPECT().ResetLoginLockout(t.Context(), usr.ID).Return(new("testuser"), nil)
+			repo.EXPECT().ClearExpiredLockout(t.Context(), usr.ID, expired).Return(true, nil)
 
 			svc, _ := newTestService(repo, cfg)
 			outcome, result, err := svc.Authenticate(t.Context(), usr.Username, password, "")

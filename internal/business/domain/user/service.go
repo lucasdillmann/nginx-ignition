@@ -67,13 +67,19 @@ func (s *service) Authenticate(
 	}
 
 	if s.loginPolicy.enabled && usr.LoginLockout.LockedUntil != nil {
-		_, err = s.repository.ResetLoginLockout(ctx, usr.ID)
-		if err != nil {
-			return AuthenticationFailed, nil, err
+		cleared, resetErr := s.repository.ClearExpiredLockout(
+			ctx,
+			usr.ID,
+			*usr.LoginLockout.LockedUntil,
+		)
+		if resetErr != nil {
+			return AuthenticationFailed, nil, resetErr
 		}
 
-		usr.LoginLockout = LoginLockout{}
-		log.Infof("Lockout for user %q expired; failed login attempts reset", usr.Username)
+		if cleared {
+			usr.LoginLockout = LoginLockout{}
+			log.Infof("Lockout for user %q expired; failed login attempts reset", usr.Username)
+		}
 	}
 
 	passwordMatches, err := passwordhash.New(s.configuration).
