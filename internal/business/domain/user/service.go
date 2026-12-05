@@ -138,7 +138,8 @@ func (s *service) authenticateTOTP(
 		return AuthenticationSuccessful, nil
 	}
 
-	if strings.TrimSpace(code) == "" {
+	code = strings.TrimSpace(code)
+	if code == "" {
 		return AuthenticationMissingTOTP, nil
 	}
 
@@ -535,6 +536,7 @@ func (s *service) ActivateTOTP(ctx context.Context, id uuid.UUID, code string) (
 		return false, coreerror.New(i18n.M(ctx, i18n.K.CoreUserTotpNotEnabled), true)
 	}
 
+	code = strings.TrimSpace(code)
 	valid := totp.Validate(code, *usr.TOTP.Secret)
 	if !valid {
 		return false, nil

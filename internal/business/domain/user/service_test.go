@@ -515,6 +515,44 @@ func Test_service(t *testing.T) {
 			assert.Equal(t, AuthenticationFailed, outcome)
 		})
 
+		t.Run("checks reuse with the trimmed code", func(t *testing.T) {
+			secret := "JBSWY3DPEHPK3PXP"
+			code, _ := totp.GenerateCode(secret, time.Now())
+
+			paddedCodes := []string{" " + code, code + " ", "\t" + code, "\n" + code + "\r"}
+
+			for _, padded := range paddedCodes {
+				ctrl := gomock.NewController(t)
+
+				usr := newUser()
+				usr.PasswordHash = hash
+				usr.PasswordSalt = salt
+				usr.TOTP = TOTP{Secret: &secret, Validated: true}
+
+				repo := NewMockedRepository(ctrl)
+				repo.EXPECT().FindByUsername(t.Context(), usr.Username).Return(usr, nil)
+				repo.EXPECT().
+					TryUpdateLastUsedTOTPCode(t.Context(), usr.ID, code).
+					Return(false, nil)
+				repo.EXPECT().
+					RecordLoginFailure(t.Context(), usr.ID, 5, gomock.Any()).
+					Return(&LoginLockout{FailedAttempts: 1}, nil)
+
+				svc, _ := newTestService(repo, cfg)
+				outcome, result, err := svc.Authenticate(
+					t.Context(),
+					usr.Username,
+					password,
+					padded,
+				)
+
+				assert.NoError(t, err)
+				assert.Nil(t, result)
+				assert.Equal(t, AuthenticationFailed, outcome)
+				ctrl.Finish()
+			}
+		})
+
 		t.Run("returns invalid credentials when account is locked", func(t *testing.T) {
 			ctrl := gomock.NewController(t)
 			defer ctrl.Finish()
@@ -871,6 +909,29 @@ func Test_service(t *testing.T) {
 			cfg := &configuration.Configuration{}
 			svc, _ := newTestService(repo, cfg)
 			ok, err := svc.ActivateTOTP(t.Context(), usr.ID, code)
+
+			assert.NoError(t, err)
+			assert.True(t, ok)
+		})
+
+		t.Run("records the trimmed code", func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			defer ctrl.Finish()
+
+			secret := "JBSWY3DPEHPK3PXP"
+			code, _ := totp.GenerateCode(secret, time.Now())
+
+			usr := newUser()
+			usr.TOTP = TOTP{Secret: &secret, Validated: false}
+
+			repo := NewMockedRepository(ctrl)
+			repo.EXPECT().FindByID(t.Context(), usr.ID).Return(usr, nil)
+			repo.EXPECT().Save(t.Context(), gomock.Any()).Return(nil)
+			repo.EXPECT().TryUpdateLastUsedTOTPCode(t.Context(), usr.ID, code).Return(true, nil)
+
+			cfg := &configuration.Configuration{}
+			svc, _ := newTestService(repo, cfg)
+			ok, err := svc.ActivateTOTP(t.Context(), usr.ID, " "+code+"\n")
 
 			assert.NoError(t, err)
 			assert.True(t, ok)

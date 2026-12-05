@@ -24,6 +24,8 @@
   - Logs will be emitted when a password/TOTP is invalid and/or the account is locked-out for too many failed attempts.
   - The limits can be adjusted or disabled through environment variables or the configuration properties file. See the
     [configuration properties](docs/configuration-properties.md) documentation for details.
+- Fix for TOTP single-use check bypass by padding the code with whitespace (thanks @iefken
+  [for the report](https://github.com/lucasdillmann/nginx-ignition/security/advisories/GHSA-wxj6-qmq2-crjj)!)
 - Internal code quality improvements
 
 ## 2.51.1

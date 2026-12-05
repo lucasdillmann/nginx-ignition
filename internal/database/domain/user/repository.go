@@ -376,7 +376,7 @@ func (r *repository) upsert(ctx context.Context, transaction bun.Tx, u *user.Use
 		_, err = transaction.NewUpdate().
 			Model(&model).
 			Where(constants.ByIDFilter, u.ID).
-			ExcludeColumn("login_failed_attempts", "locked_until").
+			ExcludeColumn("login_failed_attempts", "locked_until", "totp_last_used_codes").
 			Exec(ctx)
 	} else {
 		_, err = transaction.NewInsert().Model(&model).Exec(ctx)

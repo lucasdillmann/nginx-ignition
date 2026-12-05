@@ -579,6 +579,30 @@ func runRepositoryTests(t *testing.T, db *database.Database) {
 			assert.Equal(t, []string{"123456"}, saved.TOTP.LastUsedCodes)
 		})
 
+		t.Run("keeps codes recorded after an earlier read", func(t *testing.T) {
+			usr := newUser()
+			require.NoError(t, repo.Save(t.Context(), usr))
+
+			staleState, err := repo.FindByID(t.Context(), usr.ID)
+			require.NoError(t, err)
+
+			ok, err := repo.TryUpdateLastUsedTOTPCode(t.Context(), usr.ID, "654321")
+			require.NoError(t, err)
+			assert.True(t, ok)
+
+			staleState.Name = "Updated User"
+			require.NoError(t, repo.Save(t.Context(), staleState))
+
+			saved, err := repo.FindByID(t.Context(), usr.ID)
+			require.NoError(t, err)
+			assert.Equal(t, "Updated User", saved.Name)
+			assert.Equal(t, []string{"654321"}, saved.TOTP.LastUsedCodes)
+
+			ok, err = repo.TryUpdateLastUsedTOTPCode(t.Context(), usr.ID, "654321")
+			require.NoError(t, err)
+			assert.False(t, ok)
+		})
+
 		t.Run("fails on exact replay", func(t *testing.T) {
 			usr := newUser()
 			require.NoError(t, repo.Save(t.Context(), usr))
