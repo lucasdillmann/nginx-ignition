@@ -2,6 +2,7 @@
 
 ## 2.52.0
 
+- Upgrade of the nginx version from 1.31.9 to 1.31.10 (mainline) on the official Docker image
 - Certificate issuance and renewal now show live progress
   - A progress window now shows what is happening in real time while a certificate is being issued or renewed,
     including the messages from Let's Encrypt, so it is clear that the operation is still running and what it is doing.
@@ -26,7 +27,10 @@
     [configuration properties](docs/configuration-properties.md) documentation for details.
 - Fix for TOTP single-use check bypass by padding the code with whitespace (thanks @iefken
   [for the report](https://github.com/lucasdillmann/nginx-ignition/security/advisories/GHSA-wxj6-qmq2-crjj)!)
+- Removed the Versio DNS provider for Let's Encrypt certificates as Versio shut down in 2024. Certificates using this
+  integration must be switched to another DNS provider.
 - Internal code quality improvements
+- Other minor fixes and improvements
 
 ## 2.51.1
 
