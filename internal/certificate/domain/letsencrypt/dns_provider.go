@@ -212,7 +212,6 @@ import (
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/veesp"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/vegadns"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/vercel"
-	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/versio"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/vinyldns"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/virtualname"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/vkcloud"
@@ -442,7 +441,6 @@ var providers = []dns.Provider{
 	&veesp.Provider{},
 	&vegadns.Provider{},
 	&vercel.Provider{},
-	&versio.Provider{},
 	&vinyldns.Provider{},
 	&virtualname.Provider{},
 	&vkcloud.Provider{},
