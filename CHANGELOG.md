@@ -14,7 +14,8 @@
 ## 2.52.0
 
 - Upgrade of the nginx version from 1.31.9 to 1.31.10 (mainline) on the official Docker image
-- Certificate issuance and renewal now show live progress
+- Certificate issuance and renewal now show live progress (thanks @y2526 for 
+  [the feedback](https://github.com/lucasdillmann/nginx-ignition/discussions/176))
   - A progress window now shows what is happening in real time while a certificate is being issued or renewed,
     including the messages from Let's Encrypt, so it is clear that the operation is still running and what it is doing.
     An optional debug view provides extra details for troubleshooting.
