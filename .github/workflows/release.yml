@@ -54,12 +54,14 @@ jobs:
       - name: Build and push Docker image
         run: make .build-release-docker-image VERSION=${VERSION}
       - name: Stage raw Windows binaries
+        if: vars.SIGNPATH_ENABLED == 'true'
         run: |
           mkdir -p build/signpath/raw
           cp build/windows/amd64.exe build/signpath/raw/nginx-ignition-windows-amd64.exe
           cp build/windows/arm64.exe build/signpath/raw/nginx-ignition-windows-arm64.exe
           (cd build/signpath/raw && zip -q -r ../raw.zip .)
       - name: Sign raw Windows binaries
+        if: vars.SIGNPATH_ENABLED == 'true'
         uses: ./.github/actions/signpath-sign
         with:
           artifact-name: windows-raw-unsigned
@@ -72,18 +74,21 @@ jobs:
           signing-policy-slug: ${{ secrets.SIGNPATH_SIGNING_POLICY_SLUG }}
           artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
       - name: Restore signed raw Windows binaries
+        if: vars.SIGNPATH_ENABLED == 'true'
         run: |
           cp build/signpath/raw-signed/nginx-ignition-windows-amd64.exe build/windows/amd64.exe
           cp build/signpath/raw-signed/nginx-ignition-windows-arm64.exe build/windows/arm64.exe
       - name: Build Windows distribution files
         run: make .build-distribution-windows VERSION=${VERSION}
       - name: Stage Windows installers
+        if: vars.SIGNPATH_ENABLED == 'true'
         run: |
           mkdir -p build/signpath/installers
           cp "build/nginx-ignition-${VERSION}.windows-amd64-setup.exe" build/signpath/installers/nginx-ignition-windows-amd64-setup.exe
           cp "build/nginx-ignition-${VERSION}.windows-arm64-setup.exe" build/signpath/installers/nginx-ignition-windows-arm64-setup.exe
           (cd build/signpath/installers && zip -q -r ../installers.zip .)
       - name: Sign Windows installers
+        if: vars.SIGNPATH_ENABLED == 'true'
         uses: ./.github/actions/signpath-sign
         with:
           artifact-name: windows-installers-unsigned
@@ -96,6 +101,7 @@ jobs:
           signing-policy-slug: ${{ secrets.SIGNPATH_SIGNING_POLICY_SLUG }}
           artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
       - name: Restore signed Windows installers
+        if: vars.SIGNPATH_ENABLED == 'true'
         run: |
           cp build/signpath/installers-signed/nginx-ignition-windows-amd64-setup.exe "build/nginx-ignition-${VERSION}.windows-amd64-setup.exe"
           cp build/signpath/installers-signed/nginx-ignition-windows-arm64-setup.exe "build/nginx-ignition-${VERSION}.windows-arm64-setup.exe"
