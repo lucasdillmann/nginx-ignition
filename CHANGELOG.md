@@ -2,6 +2,9 @@
 
 ## 2.53.0
 
+- New **Rate limits** section to create reusable rate limit zones and apply one or more per host and/or per route
+  - Each rate limit zone has a name, on/off switch, dry run mode, no delay, log level, tracking mode, rate (per second
+    or per minute, default 10/s), burst size, memory size and rejection status (default 429 - too many requests)
 - Windows binaries and installers are now Authenticode-signed
   - The application executable (`nginx-ignition.exe`) for amd64 and arm64 is signed, including the copy shipped inside
     the Windows ZIP archives and the installers.

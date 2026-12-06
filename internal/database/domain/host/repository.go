@@ -36,6 +36,8 @@ func (r *repository) FindByID(ctx context.Context, id uuid.UUID) (*host.Host, er
 		Model(&model).
 		Relation("Bindings").
 		Relation("Routes").
+		Relation("Routes.RateLimits").
+		Relation("RateLimits").
 		Relation("VPNs").
 		Where(constants.ByIDFilter, id).
 		Scan(ctx)
@@ -69,7 +71,23 @@ func (r *repository) DeleteByID(ctx context.Context, id uuid.UUID) error {
 	}
 
 	_, err = transaction.NewDelete().
+		Table("host_route_rate_limit").
+		Where("host_route_id IN (SELECT id FROM host_route WHERE host_id = ?)", id).
+		Exec(ctx)
+	if err != nil {
+		return err
+	}
+
+	_, err = transaction.NewDelete().
 		Model((*hostRouteModel)(nil)).
+		Where(byHostIDFilter, id).
+		Exec(ctx)
+	if err != nil {
+		return err
+	}
+
+	_, err = transaction.NewDelete().
+		Table("host_rate_limit").
 		Where(byHostIDFilter, id).
 		Exec(ctx)
 	if err != nil {
@@ -158,7 +176,23 @@ func (r *repository) performUpdate(
 		return err
 	}
 
+	_, err = transaction.NewDelete().
+		Table("host_route_rate_limit").
+		Where("host_route_id IN (SELECT id FROM host_route WHERE host_id = ?)", model.ID).
+		Exec(ctx)
+	if err != nil {
+		return err
+	}
+
 	_, err = transaction.NewDelete().Table("host_route").Where(byHostIDFilter, model.ID).Exec(ctx)
+	if err != nil {
+		return err
+	}
+
+	_, err = transaction.NewDelete().
+		Table("host_rate_limit").
+		Where(byHostIDFilter, model.ID).
+		Exec(ctx)
 	if err != nil {
 		return err
 	}
@@ -191,6 +225,24 @@ func (r *repository) saveLinkedModels(
 		route.HostID = model.ID
 
 		_, err := transaction.NewInsert().Model(&route).Exec(ctx)
+		if err != nil {
+			return err
+		}
+
+		for _, rateLimit := range route.RateLimits {
+			rateLimit.HostRouteID = route.ID
+
+			_, err = transaction.NewInsert().Model(&rateLimit).Exec(ctx)
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	for _, rateLimit := range model.RateLimits {
+		rateLimit.HostID = model.ID
+
+		_, err := transaction.NewInsert().Model(&rateLimit).Exec(ctx)
 		if err != nil {
 			return err
 		}
@@ -231,6 +283,8 @@ func (r *repository) FindPage(
 	err = query.
 		Relation("Bindings").
 		Relation("Routes").
+		Relation("Routes.RateLimits").
+		Relation("RateLimits").
 		Relation("VPNs").
 		Limit(int64(pageSize)).
 		Offset(int64(pageSize * pageNumber)).
@@ -260,6 +314,8 @@ func (r *repository) FindAllEnabled(ctx context.Context) ([]host.Host, error) {
 		Model(&models).
 		Relation("Bindings").
 		Relation("Routes").
+		Relation("Routes.RateLimits").
+		Relation("RateLimits").
 		Relation("VPNs").
 		Where("enabled = ?", true).
 		Scan(ctx)
@@ -286,6 +342,8 @@ func (r *repository) FindDefault(ctx context.Context) (*host.Host, error) {
 		Model(&model).
 		Relation("Bindings").
 		Relation("Routes").
+		Relation("Routes.RateLimits").
+		Relation("RateLimits").
 		Relation("VPNs").
 		Where("default_server = ?", true).
 		Scan(ctx)

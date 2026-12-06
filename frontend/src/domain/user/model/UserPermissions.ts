@@ -14,4 +14,5 @@ export default interface UserPermissions {
     vpns: UserAccessLevel
     caches: UserAccessLevel
     trafficStats: UserAccessLevel
+    rateLimits: UserAccessLevel
 }

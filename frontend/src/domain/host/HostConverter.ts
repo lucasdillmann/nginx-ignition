@@ -20,12 +20,15 @@ import IntegrationService from "../integration/IntegrationService"
 import AccessListService from "../accesslist/AccessListService"
 import VpnService from "../vpn/VpnService"
 import CacheService from "../cache/CacheService"
+import RateLimitService from "../ratelimit/RateLimitService"
+import RateLimitResponse from "../ratelimit/model/RateLimitResponse"
 
 class HostConverter {
     private readonly certificateService: CertificateService
     private readonly integrationService: IntegrationService
     private readonly accessListService: AccessListService
     private readonly cacheService: CacheService
+    private readonly rateLimitService: RateLimitService
     private readonly vpnService: VpnService
 
     constructor() {
@@ -33,6 +36,7 @@ class HostConverter {
         this.integrationService = new IntegrationService()
         this.accessListService = new AccessListService()
         this.cacheService = new CacheService()
+        this.rateLimitService = new RateLimitService()
         this.vpnService = new VpnService()
     }
 
@@ -78,6 +82,7 @@ class HostConverter {
         const cachePromise = this.notNull(route.cacheId)
             ? this.cacheService.getById(route.cacheId!!)
             : Promise.resolve(undefined)
+        const rateLimitPromise = this.rateLimitsToFormValues(route.rateLimitIds)
         const integrationPromise =
             this.notNull(route.integration) && route.type === HostRouteType.INTEGRATION
                 ? this.integrationToFormValues(route.integration!!)
@@ -85,10 +90,11 @@ class HostConverter {
 
         const response = this.notNull(route.response) ? this.staticResponseToFormValues(route.response!!) : undefined
 
-        const [accessList, cache, integration] = await Promise.all([
+        const [accessList, cache, integration, rateLimit] = await Promise.all([
             accessListPromise,
             cachePromise,
             integrationPromise,
+            rateLimitPromise,
         ])
         return {
             ...route,
@@ -96,7 +102,15 @@ class HostConverter {
             integration,
             accessList,
             cache,
+            rateLimit,
         }
+    }
+
+    private async rateLimitsToFormValues(rateLimitIds?: string[]): Promise<RateLimitResponse[]> {
+        if (!rateLimitIds || rateLimitIds.length === 0) return []
+
+        const rateLimits = await Promise.all(rateLimitIds.map(id => this.rateLimitService.getById(id)))
+        return rateLimits.filter((entry): entry is RateLimitResponse => this.notNull(entry))
     }
 
     private async bindingToFormValues(binding: HostBinding): Promise<HostFormBinding> {
@@ -218,6 +232,7 @@ class HostConverter {
             sourceCode: sourceCodeForType,
             accessListId: accessListIdForType,
             cacheId: cache?.id,
+            rateLimitIds: route.rateLimit?.map(rateLimit => rateLimit.id) ?? [],
         }
     }
 
@@ -248,7 +263,16 @@ class HostConverter {
     }
 
     async responseToFormValues(response: HostResponse): Promise<HostFormValues> {
-        const { enabled, domainNames, featureSet, defaultServer, useGlobalBindings, accessListId, cacheId } = response
+        const {
+            enabled,
+            domainNames,
+            featureSet,
+            defaultServer,
+            useGlobalBindings,
+            accessListId,
+            cacheId,
+            rateLimitIds,
+        } = response
 
         const routes = response.routes.map(route => this.routeToFormValues(route))
         const responseBindings = response.bindings ?? []
@@ -258,12 +282,14 @@ class HostConverter {
             ? this.accessListService.getById(accessListId!!)
             : Promise.resolve(undefined)
         const cachePromise = this.notNull(cacheId) ? this.cacheService.getById(cacheId!!) : Promise.resolve(undefined)
+        const rateLimitPromise = this.rateLimitsToFormValues(rateLimitIds)
 
-        const [bindings, vpnsResolved, accessList, cache] = await Promise.all([
+        const [bindings, vpnsResolved, accessList, cache, rateLimit] = await Promise.all([
             bindingsPromise,
             vpnsPromise,
             accessListPromise,
             cachePromise,
+            rateLimitPromise,
         ])
         const vpns = vpnsResolved.filter((entry): entry is HostFormVpn => this.notNull(entry))
 
@@ -276,13 +302,15 @@ class HostConverter {
             useGlobalBindings,
             accessList,
             cache,
+            rateLimit,
             domainNames: domainNames ?? [""],
             routes: await Promise.all(routes),
         }
     }
 
     formValuesToRequest(formValues: HostFormValues): HostRequest {
-        const { enabled, domainNames, featureSet, defaultServer, useGlobalBindings, accessList, cache } = formValues
+        const { enabled, domainNames, featureSet, defaultServer, useGlobalBindings, accessList, cache, rateLimit } =
+            formValues
 
         const routes = formValues.routes.map(route => this.formValuesToRoute(route))
         const bindings = useGlobalBindings ? [] : formValues.bindings.map(binding => this.formValuesToBinding(binding))
@@ -298,6 +326,7 @@ class HostConverter {
             vpns,
             accessListId: accessList?.id,
             cacheId: cache?.id,
+            rateLimitIds: rateLimit?.map(item => item.id) ?? [],
             domainNames: defaultServer ? [] : domainNames,
         }
     }

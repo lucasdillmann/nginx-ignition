@@ -11,6 +11,7 @@ import (
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/host"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/integration"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/nginx"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/ratelimit"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/settings"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/stream"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/user"
@@ -24,6 +25,7 @@ func Install() error {
 		accesslist.Install,
 		binding.Install,
 		cache.Install,
+		ratelimit.Install,
 		certificate.Install,
 		vpn.Install,
 		host.Install,

@@ -68,6 +68,7 @@ type userPermissionsDTO struct {
 	VPNs         string `json:"vpns"`
 	Caches       string `json:"caches"`
 	TrafficStats string `json:"trafficStats"`
+	RateLimits   string `json:"rateLimits"`
 }
 
 type totpStatusResponseDTO struct {

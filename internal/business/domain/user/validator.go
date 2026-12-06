@@ -84,6 +84,7 @@ func (v *validator) validatePermissions(ctx context.Context, permissions Permiss
 	v.validatePermission(ctx, "exportData", permissions.ExportData)
 	v.validatePermission(ctx, "vpns", permissions.VPNs)
 	v.validatePermission(ctx, "caches", permissions.Caches)
+	v.validatePermission(ctx, "rateLimits", permissions.RateLimits)
 	v.validatePermission(ctx, "trafficStats", permissions.TrafficStats)
 
 	if permissions.NginxServer == NoAccessAccessLevel {

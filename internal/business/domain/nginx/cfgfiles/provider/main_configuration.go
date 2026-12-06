@@ -2,12 +2,14 @@ package provider
 
 import (
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/configuration"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/runtime"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/cache"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/host"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/ratelimit"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/settings"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/stream"
 )
@@ -113,6 +115,7 @@ func (p *mainConfigurationProvider) Provide(ctx *Context) ([]File, error) {
 				%s
 				%s
 				%s
+				%s
 			}
 			
 			%s
@@ -148,6 +151,7 @@ func (p *mainConfigurationProvider) Provide(ctx *Context) ([]File, error) {
 		ctx.Paths.Config+"mime.types",
 		rawConfigFragment(customCfg),
 		directiveFragment(p.getCacheDefinitions(ctx.Paths, ctx.Caches)),
+		directiveFragment(p.getRateLimitZoneDefinitions(ctx.RateLimits)),
 		directiveFragment(statsDefinitions),
 		directiveFragment(p.getHostIncludes(ctx.Paths, ctx.Hosts)),
 		directiveFragment(streamLines.String()),
@@ -202,6 +206,27 @@ func (p *mainConfigurationProvider) getStreamIncludes(
 	}
 
 	return strings.Join(includes, "\n")
+}
+
+func (p *mainConfigurationProvider) getRateLimitZoneDefinitions(
+	rateLimits []ratelimit.RateLimit,
+) string {
+	if len(rateLimits) == 0 {
+		return ""
+	}
+
+	results := make([]string, 0)
+	for _, rateLimit := range rateLimits {
+		results = append(results, nginxSprintf(
+			"limit_req_zone %s zone=%s:%dm rate=%s;",
+			rateLimitKey(&rateLimit),
+			directiveFragment(rateLimitZoneName(&rateLimit)),
+			rateLimit.ZoneSizeMB,
+			rawConfigFragment(strconv.Itoa(rateLimit.RateLimit)+nginxRateUnit(rateLimit.RateUnit)),
+		))
+	}
+
+	return strings.Join(results, "\n")
 }
 
 func (p *mainConfigurationProvider) getCacheDefinitions(

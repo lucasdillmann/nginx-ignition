@@ -25,6 +25,8 @@
 - 🐳 **Native integrations:** First-class support for Docker, Docker Swarm, Tailscale and NetBird VPNs, and TrueNAS.
 - 🛡️ **Security:** Secure access with two-factor authentication, attribute-based access control (ABAC) and per-host 
      access lists using basic authentication and source IP checks.
+- 🚦 **Rate limits:** Create reusable rate limit zones (rate, burst, tracking, dry-run and more) and apply several per 
+     host or route.
 - 🔑 **API tokens:** Generate and revoke your own tokens to authenticate scripts and external tools against the API 
      without sharing your password.
 - 📋 **Logging:** Detailed access and error logs for the server and each virtual host, with built-in automatic log 

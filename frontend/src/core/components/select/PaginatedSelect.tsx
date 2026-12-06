@@ -44,8 +44,9 @@ export interface PaginatedSelectProps<T> {
     disabled?: boolean
     allowEmpty?: boolean
     status?: InputStatus
-    value?: T
+    value?: T | T[]
     autoFocus?: boolean
+    multiple?: true
 }
 
 export default class PaginatedSelect<T> extends React.Component<PaginatedSelectProps<T>, PaginatedSelectState<T>> {
@@ -150,7 +151,16 @@ export default class PaginatedSelect<T> extends React.Component<PaginatedSelectP
     }
 
     render() {
-        const { allowEmpty, disabled, status, value, onChange, placeholder, disableSearch, autoFocus } = this.props
+        const { allowEmpty, disabled, status, value, onChange, placeholder, disableSearch, autoFocus, multiple } =
+            this.props
+
+        let selectedValue: SelectOption<T> | SelectOption<T>[] | undefined
+        if (Array.isArray(value)) {
+            selectedValue = value.map(item => this.buildOption(item))
+        } else if (value !== undefined && value !== null) {
+            selectedValue = this.buildOption(value)
+        }
+
         return (
             <Select<SelectOption<T>>
                 showSearch={
@@ -163,9 +173,17 @@ export default class PaginatedSelect<T> extends React.Component<PaginatedSelectP
                 allowClear={allowEmpty}
                 options={this.buildOptions()}
                 status={status}
-                value={value !== undefined && value !== null ? this.buildOption(value) : undefined}
-                onChange={(_, option) => onChange?.((option as SelectOption<T>)?.item)}
-                onDeselect={() => onChange?.(undefined)}
+                value={selectedValue as SelectOption<T> | undefined}
+                mode={multiple ? "multiple" : undefined}
+                onChange={(_, option) => {
+                    if (multiple) {
+                        const options = (Array.isArray(option) ? option : [option]) as SelectOption<T>[]
+                        onChange?.(options.map(item => item.item).filter(item => item !== undefined) as unknown as T)
+                    } else {
+                        onChange?.((option as SelectOption<T>)?.item)
+                    }
+                }}
+                onDeselect={multiple ? undefined : () => onChange?.(undefined)}
                 onPopupScroll={event => this.handleScrollEvent(event)}
                 onOpenChange={open => this.handleDropdownVisibilityChange(open)}
                 autoFocus={autoFocus}

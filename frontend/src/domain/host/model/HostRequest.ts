@@ -71,6 +71,7 @@ export interface HostRoute {
     integration?: HostRouteIntegration
     accessListId?: string
     cacheId?: string
+    rateLimitIds?: string[]
     redirectCode?: number
     sourceCode?: HostRouteSourceCode
 }
@@ -100,4 +101,5 @@ export default interface HostRequest {
     featureSet: HostFeatureSet
     accessListId?: string
     cacheId?: string
+    rateLimitIds?: string[]
 }

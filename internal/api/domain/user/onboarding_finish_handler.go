@@ -50,6 +50,7 @@ func (h onboardingFinishHandler) handle(ctx *gin.Context) {
 		VPNs:         user.ReadWriteAccessLevel,
 		Caches:       user.ReadWriteAccessLevel,
 		TrafficStats: user.ReadOnlyAccessLevel,
+		RateLimits:   user.ReadWriteAccessLevel,
 	}
 
 	if err = h.commands.FinishOnboarding(ctx.Request.Context(), domainModel); err != nil {
