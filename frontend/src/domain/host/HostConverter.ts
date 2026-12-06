@@ -162,7 +162,7 @@ class HostConverter {
         const certificate = await this.resolveReference(
             binding.certificateId,
             id => this.certificateService.getById(id),
-            id => this.referenceFallback<CertificateResponse>(id, { commonNames: [id] }),
+            id => this.referenceFallback<CertificateResponse>(id, { commonNames: [id], domainNames: [id] }),
         )
 
         return {
@@ -188,7 +188,7 @@ class HostConverter {
         const certificate = await this.resolveReference(
             data.certificateId,
             id => this.certificateService.getById(id),
-            id => this.referenceFallback<CertificateResponse>(id, { commonNames: [id] }),
+            id => this.referenceFallback<CertificateResponse>(id, { commonNames: [id], domainNames: [id] }),
         )
 
         return {

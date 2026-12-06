@@ -70,21 +70,7 @@ func nginxLogLevel(level ratelimit.LogLevel) string {
 }
 
 func buildRateLimitConfig(rateLimits []ratelimit.RateLimit, rateLimitIDs []uuid.UUID) string {
-	if len(rateLimitIDs) == 0 || len(rateLimits) == 0 {
-		return ""
-	}
-
-	applied := make([]*ratelimit.RateLimit, 0, len(rateLimitIDs))
-	for _, id := range rateLimitIDs {
-		for index := range rateLimits {
-			item := &rateLimits[index]
-			if item.ID == id && item.Enabled {
-				applied = append(applied, item)
-				break
-			}
-		}
-	}
-
+	applied := appliedRateLimits(rateLimits, rateLimitIDs)
 	if len(applied) == 0 {
 		return ""
 	}
@@ -121,4 +107,26 @@ func buildRateLimitConfig(rateLimits []ratelimit.RateLimit, rateLimitIDs []uuid.
 	_, _ = builder.WriteString(";\n")
 
 	return builder.String()
+}
+
+func appliedRateLimits(
+	rateLimits []ratelimit.RateLimit,
+	rateLimitIDs []uuid.UUID,
+) []*ratelimit.RateLimit {
+	if len(rateLimitIDs) == 0 || len(rateLimits) == 0 {
+		return nil
+	}
+
+	applied := make([]*ratelimit.RateLimit, 0, len(rateLimitIDs))
+	for _, id := range rateLimitIDs {
+		for index := range rateLimits {
+			item := &rateLimits[index]
+			if item.ID == id && item.Enabled {
+				applied = append(applied, item)
+				break
+			}
+		}
+	}
+
+	return applied
 }
