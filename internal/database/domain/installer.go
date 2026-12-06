@@ -9,6 +9,7 @@ import (
 	"github.com/lucasdillmann/nginx-ignition/internal/database/domain/certificate"
 	"github.com/lucasdillmann/nginx-ignition/internal/database/domain/host"
 	"github.com/lucasdillmann/nginx-ignition/internal/database/domain/integration"
+	"github.com/lucasdillmann/nginx-ignition/internal/database/domain/ratelimit"
 	"github.com/lucasdillmann/nginx-ignition/internal/database/domain/settings"
 	"github.com/lucasdillmann/nginx-ignition/internal/database/domain/stream"
 	"github.com/lucasdillmann/nginx-ignition/internal/database/domain/user"
@@ -24,6 +25,7 @@ func Install() error {
 		settings.New,
 		certificate.New,
 		integration.New,
+		ratelimit.New,
 		stream.New,
 		backup.New,
 		vpn.New,

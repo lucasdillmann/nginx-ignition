@@ -15,6 +15,7 @@ import (
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/cache"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/certificate"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/integration"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/ratelimit"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/vpn"
 )
 
@@ -24,6 +25,7 @@ type validatorMocks struct {
 	vpn         *vpn.MockedCommands
 	accessList  *accesslist.MockedCommands
 	cache       *cache.MockedCommands
+	rateLimit   *ratelimit.MockedCommands
 	binding     *binding.MockedCommands
 	certificate *certificate.MockedCommands
 }
@@ -35,6 +37,7 @@ func (m *validatorMocks) newValidator() *validator {
 		m.vpn,
 		m.accessList,
 		m.cache,
+		m.rateLimit,
 		m.binding,
 		m.certificate,
 	)
@@ -78,6 +81,7 @@ func setupValidator(t *testing.T) (*validator, *validatorMocks) {
 	vpnCmds := vpn.NewMockedCommands(ctrl)
 	aclCmds := accesslist.NewMockedCommands(ctrl)
 	cacheCmds := cache.NewMockedCommands(ctrl)
+	rateLimitCmds := ratelimit.NewMockedCommands(ctrl)
 	bindingCmds := binding.NewMockedCommands(ctrl)
 	certCmds := certificate.NewMockedCommands(ctrl)
 
@@ -87,6 +91,7 @@ func setupValidator(t *testing.T) (*validator, *validatorMocks) {
 		vpn:         vpnCmds,
 		accessList:  aclCmds,
 		cache:       cacheCmds,
+		rateLimit:   rateLimitCmds,
 		binding:     bindingCmds,
 		certificate: certCmds,
 	}

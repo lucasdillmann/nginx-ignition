@@ -225,6 +225,7 @@ func (p *hostConfigurationProvider) buildBinding(
 			%s
 			%s
 			%s
+			%s
 		}`,
 		directiveFragment(accessLog),
 		directiveFragment(errorLog),
@@ -232,6 +233,7 @@ func (p *hostConfigurationProvider) buildBinding(
 		ctx.Cfg.Nginx.MaximumBodySizeMb,
 		directiveFragment(accessList),
 		directiveFragment(p.buildCacheConfig(ctx.Caches, h.CacheID)),
+		directiveFragment(buildRateLimitConfig(ctx.RateLimits, h.RateLimitIDs)),
 		directiveFragment(conditionalHTTPSRedirect),
 		directiveFragment(http2),
 		directiveFragment(stats),
@@ -598,6 +600,7 @@ func (p *hostConfigurationProvider) buildRouteSettings(
 	}
 
 	_, _ = builder.WriteString(p.buildCacheConfig(ctx.Caches, r.CacheID))
+	_, _ = builder.WriteString(buildRateLimitConfig(ctx.RateLimits, r.RateLimitIDs))
 
 	return builder.String()
 }

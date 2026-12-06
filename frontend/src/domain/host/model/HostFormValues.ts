@@ -12,6 +12,7 @@ import AccessListResponse from "../../accesslist/model/AccessListResponse"
 import IntegrationResponse from "../../integration/model/IntegrationResponse"
 import VpnResponse from "../../vpn/model/VpnResponse"
 import CacheResponse from "../../cache/model/CacheResponse"
+import RateLimitResponse from "../../ratelimit/model/RateLimitResponse"
 
 export interface HostFormBinding {
     type: HostBindingType
@@ -38,6 +39,7 @@ export interface HostFormRoute {
     integration?: HostFormRouteIntegration
     accessList?: AccessListResponse
     cache?: CacheResponse
+    rateLimit?: RateLimitResponse[]
     redirectCode?: number
     sourceCode?: HostRouteSourceCode
 }
@@ -67,4 +69,5 @@ export default interface HostFormValues {
     featureSet: HostFeatureSet
     accessList?: AccessListResponse
     cache?: CacheResponse
+    rateLimit?: RateLimitResponse[]
 }

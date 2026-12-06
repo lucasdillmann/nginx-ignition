@@ -33,6 +33,7 @@ func toDTO(input *host.Host, globalSettings *settings.Settings) *hostResponseDTO
 		FeatureSet:        toFeatureSetDTO(&input.FeatureSet),
 		AccessListID:      input.AccessListID,
 		CacheID:           input.CacheID,
+		RateLimitIDs:      input.RateLimitIDs,
 	}
 }
 
@@ -57,6 +58,7 @@ func toDomain(input *hostRequestDTO) *host.Host {
 		FeatureSet:        featureSet,
 		AccessListID:      input.AccessListID,
 		CacheID:           input.CacheID,
+		RateLimitIDs:      input.RateLimitIDs,
 	}
 }
 
@@ -82,6 +84,7 @@ func toRouteDTO(route *host.Route) routeDTO {
 		Integration:  toIntegrationConfigDTO(route.Integration),
 		AccessListID: route.AccessListID,
 		CacheID:      route.CacheID,
+		RateLimitIDs: route.RateLimitIDs,
 		SourceCode:   toRouteSourceCodeDTO(route.SourceCode),
 		Protocol:     &route.Protocol,
 	}
@@ -203,6 +206,7 @@ func toRouteSlice(routes []routeDTO) []host.Route {
 			Integration:  toRouteIntegrationConfig(route.Integration),
 			AccessListID: route.AccessListID,
 			CacheID:      route.CacheID,
+			RateLimitIDs: route.RateLimitIDs,
 			SourceCode:   toRouteSourceCode(route.SourceCode),
 			Protocol:     getRouteProtocolValue(route.Protocol),
 		}

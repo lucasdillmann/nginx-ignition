@@ -17,6 +17,7 @@ import (
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/cache"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/certificate"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/integration"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/ratelimit"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/vpn"
 )
 
@@ -26,6 +27,7 @@ type validator struct {
 	vpnCommands         vpn.Commands
 	accessListCommands  accesslist.Commands
 	cacheCommands       cache.Commands
+	rateLimitCommands   ratelimit.Commands
 	bindingCommands     binding.Commands
 	certificateCommands certificate.Commands
 	delegate            *validation.ConsistencyValidator
@@ -37,6 +39,7 @@ func newValidator(
 	vpnCommands vpn.Commands,
 	accessListCommands accesslist.Commands,
 	cacheCommands cache.Commands,
+	rateLimitCommands ratelimit.Commands,
 	bindingCommands binding.Commands,
 	certificateCommands certificate.Commands,
 ) *validator {
@@ -46,6 +49,7 @@ func newValidator(
 		vpnCommands:         vpnCommands,
 		accessListCommands:  accessListCommands,
 		cacheCommands:       cacheCommands,
+		rateLimitCommands:   rateLimitCommands,
 		bindingCommands:     bindingCommands,
 		certificateCommands: certificateCommands,
 		delegate:            validation.NewValidator(),
@@ -84,6 +88,10 @@ func (v *validator) validate(ctx context.Context, host *Host) error {
 	}
 
 	if err := v.validateCache(ctx, host.CacheID, "cacheId"); err != nil {
+		return err
+	}
+
+	if err := v.validateRateLimits(ctx, host.RateLimitIDs, "rateLimitIds"); err != nil {
 		return err
 	}
 
@@ -214,6 +222,14 @@ func (v *validator) validateRoute(
 		ctx,
 		route.CacheID,
 		buildIndexedRoutePath(index, "cacheId"),
+	); err != nil {
+		return err
+	}
+
+	if err := v.validateRateLimits(
+		ctx,
+		route.RateLimitIDs,
+		buildIndexedRoutePath(index, "rateLimitIds"),
 	); err != nil {
 		return err
 	}
@@ -536,6 +552,42 @@ func (v *validator) validateProviderSSLCertificate(
 	if hostVpn.CertificateID != nil && *hostVpn.CertificateID != uuid.Nil {
 		v.delegate.Add(fieldPath, i18n.M(ctx, i18n.K.CoreHostVpnCertificateProhibited))
 	}
+}
+
+func (v *validator) validateRateLimits(
+	ctx context.Context,
+	rateLimitIDs []uuid.UUID,
+	path string,
+) error {
+	for index, rateLimitID := range rateLimitIDs {
+		itemPath := fmt.Sprintf("%s[%d]", path, index)
+
+		if rateLimitID == uuid.Nil {
+			v.delegate.Add(itemPath, i18n.M(ctx, i18n.K.CoreHostRateLimitNotFound))
+			continue
+		}
+
+		exists, err := v.rateLimitCommands.Exists(ctx, rateLimitID)
+		if err != nil {
+			return err
+		}
+
+		if !exists {
+			v.delegate.Add(itemPath, i18n.M(ctx, i18n.K.CoreHostRateLimitNotFound))
+			continue
+		}
+
+		enabled, err := v.rateLimitCommands.IsEnabled(ctx, rateLimitID)
+		if err != nil {
+			return err
+		}
+
+		if !enabled {
+			v.delegate.Add(itemPath, i18n.M(ctx, i18n.K.CoreHostRateLimitDisabled))
+		}
+	}
+
+	return nil
 }
 
 func buildIndexedRoutePath(index int, childPath string) string {

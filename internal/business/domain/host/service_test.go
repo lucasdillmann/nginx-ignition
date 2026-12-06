@@ -35,6 +35,7 @@ func Test_service(t *testing.T) {
 				vpnCmds,
 				aclCmds,
 				cacheCmds,
+				nil,
 				bindingCmds,
 				certCmds,
 			)
@@ -69,6 +70,7 @@ func Test_service(t *testing.T) {
 				vpnCmds,
 				aclCmds,
 				cacheCmds,
+				nil,
 				bindingCmds,
 				certCmds,
 			)
@@ -93,7 +95,7 @@ func Test_service(t *testing.T) {
 			defer ctrl.Finish()
 
 			repo := NewMockedRepository(ctrl)
-			hostService := newCommands(repo, nil, nil, nil, nil, nil, nil)
+			hostService := newCommands(repo, nil, nil, nil, nil, nil, nil, nil)
 			id := uuid.New()
 
 			repo.EXPECT().DeleteByID(t.Context(), id).Return(nil)
@@ -109,7 +111,7 @@ func Test_service(t *testing.T) {
 			defer ctrl.Finish()
 
 			repo := NewMockedRepository(ctrl)
-			hostService := newCommands(repo, nil, nil, nil, nil, nil, nil)
+			hostService := newCommands(repo, nil, nil, nil, nil, nil, nil, nil)
 			pageSize := 10
 			pageNumber := 1
 			search := new("term")
@@ -131,7 +133,7 @@ func Test_service(t *testing.T) {
 			defer ctrl.Finish()
 
 			repo := NewMockedRepository(ctrl)
-			hostService := newCommands(repo, nil, nil, nil, nil, nil, nil)
+			hostService := newCommands(repo, nil, nil, nil, nil, nil, nil, nil)
 			id := uuid.New()
 
 			expectedHost := newHost()
@@ -149,7 +151,7 @@ func Test_service(t *testing.T) {
 			defer ctrl.Finish()
 
 			repo := NewMockedRepository(ctrl)
-			hostService := newCommands(repo, nil, nil, nil, nil, nil, nil)
+			hostService := newCommands(repo, nil, nil, nil, nil, nil, nil, nil)
 
 			expectedHosts := []Host{*newHost()}
 			repo.EXPECT().FindAllEnabled(t.Context()).Return(expectedHosts, nil)
@@ -166,7 +168,7 @@ func Test_service(t *testing.T) {
 			defer ctrl.Finish()
 
 			repo := NewMockedRepository(ctrl)
-			hostService := newCommands(repo, nil, nil, nil, nil, nil, nil)
+			hostService := newCommands(repo, nil, nil, nil, nil, nil, nil, nil)
 			id := uuid.New()
 
 			repo.EXPECT().ExistsByID(t.Context(), id).Return(true, nil)

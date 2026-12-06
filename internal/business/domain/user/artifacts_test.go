@@ -38,6 +38,7 @@ func newUser() *User {
 			VPNs:         NoAccessAccessLevel,
 			Caches:       NoAccessAccessLevel,
 			TrafficStats: NoAccessAccessLevel,
+			RateLimits:   NoAccessAccessLevel,
 		},
 	}
 }
@@ -64,6 +65,7 @@ func newSaveRequest() *SaveRequest {
 			VPNs:         NoAccessAccessLevel,
 			Caches:       NoAccessAccessLevel,
 			TrafficStats: NoAccessAccessLevel,
+			RateLimits:   NoAccessAccessLevel,
 		},
 	}
 }

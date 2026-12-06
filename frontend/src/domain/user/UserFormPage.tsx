@@ -67,6 +67,7 @@ export default class UserFormPage extends React.Component<unknown, UserFormState
                     vpns: UserAccessLevel.READ_WRITE,
                     caches: UserAccessLevel.READ_WRITE,
                     trafficStats: UserAccessLevel.READ_ONLY,
+                    rateLimits: UserAccessLevel.READ_WRITE,
                 },
             },
             validationResult: new ValidationResult(),
@@ -222,6 +223,7 @@ export default class UserFormPage extends React.Component<unknown, UserFormState
                         <UserPermissionToggle id="vpns" label={MessageKey.CommonVpns} />
                         <UserPermissionToggle id="caches" label={MessageKey.CommonCacheConfigurations} />
                         <UserPermissionToggle id="accessLists" label={MessageKey.CommonAccessLists} />
+                        <UserPermissionToggle id="rateLimits" label={MessageKey.CommonRateLimits} />
                         <UserPermissionToggle id="settings" label={MessageKey.CommonSettings} />
                         <UserPermissionToggle id="users" label={MessageKey.CommonUsers} />
                         <UserPermissionToggle id="logs" label={MessageKey.CommonLogs} disableReadWrite />

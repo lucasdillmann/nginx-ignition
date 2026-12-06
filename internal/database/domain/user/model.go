@@ -28,6 +28,7 @@ type userModel struct {
 	NginxServerAccessLevel  string     `bun:"nginx_server_access_level,notnull"`
 	ExportDataAccessLevel   string     `bun:"export_data_access_level,notnull"`
 	TrafficStatsAccessLevel string     `bun:"traffic_stats_access_level,notnull"`
+	RateLimitsAccessLevel   string     `bun:"rate_limits_access_level,notnull"`
 	StreamsAccessLevel      string     `bun:"streams_access_level,notnull"`
 	LoginFailedAttempts     int        `bun:"login_failed_attempts,notnull"`
 	ID                      uuid.UUID  `bun:"id,pk"`

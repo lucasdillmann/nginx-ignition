@@ -11,6 +11,7 @@ import (
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/cache"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/certificate"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/integration"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/ratelimit"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/vpn"
 )
 
@@ -20,6 +21,7 @@ type service struct {
 	vpnCommands         vpn.Commands
 	accessListCommands  accesslist.Commands
 	cacheCommands       cache.Commands
+	rateLimitCommands   ratelimit.Commands
 	bindingCommands     binding.Commands
 	certificateCommands certificate.Commands
 }
@@ -30,6 +32,7 @@ func newCommands(
 	vpnCommands vpn.Commands,
 	accessListCommands accesslist.Commands,
 	cacheCommands cache.Commands,
+	rateLimitCommands ratelimit.Commands,
 	bindingCommands binding.Commands,
 	certificateCommands certificate.Commands,
 ) Commands {
@@ -39,6 +42,7 @@ func newCommands(
 		vpnCommands:         vpnCommands,
 		accessListCommands:  accessListCommands,
 		cacheCommands:       cacheCommands,
+		rateLimitCommands:   rateLimitCommands,
 		bindingCommands:     bindingCommands,
 		certificateCommands: certificateCommands,
 	}
@@ -51,6 +55,7 @@ func (s *service) Save(ctx context.Context, input *Host) error {
 		s.vpnCommands,
 		s.accessListCommands,
 		s.cacheCommands,
+		s.rateLimitCommands,
 		s.bindingCommands,
 		s.certificateCommands,
 	)

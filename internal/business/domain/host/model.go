@@ -35,6 +35,7 @@ const (
 type Host struct {
 	AccessListID      *uuid.UUID
 	CacheID           *uuid.UUID
+	RateLimitIDs      []uuid.UUID
 	DomainNames       []string
 	Routes            []Route
 	Bindings          []binding.Binding
@@ -54,17 +55,18 @@ type FeatureSet struct {
 }
 
 type Route struct {
+	SourceCode   *RouteSourceCode
 	Integration  *RouteIntegrationConfig
-	TargetURI    *string
 	AccessListID *uuid.UUID
 	CacheID      *uuid.UUID
-	Response     *RouteStaticResponse
-	SourceCode   *RouteSourceCode
 	RedirectCode *int
+	Response     *RouteStaticResponse
+	TargetURI    *string
 	Settings     RouteSettings
-	Protocol     RouteProtocol
 	Type         RouteType
+	Protocol     RouteProtocol
 	SourcePath   string
+	RateLimitIDs []uuid.UUID
 	Priority     int
 	ID           uuid.UUID
 	Enabled      bool

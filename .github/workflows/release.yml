@@ -48,11 +48,11 @@ jobs:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Build binaries
-        run: make .backend-build VERSION=${VERSION}
+        run: make build-backend VERSION=${VERSION}
       - name: Build non-Windows distribution files
-        run: make .build-distribution-non-windows VERSION=${VERSION}
+        run: make build-distribution-non-windows VERSION=${VERSION}
       - name: Build and push Docker image
-        run: make .build-release-docker-image VERSION=${VERSION}
+        run: make build-release-docker-image VERSION=${VERSION}
       - name: Stage raw Windows binaries
         if: vars.SIGNPATH_ENABLED == 'true'
         run: |
@@ -79,7 +79,7 @@ jobs:
           cp build/signpath/raw-signed/nginx-ignition-windows-amd64.exe build/windows/amd64.exe
           cp build/signpath/raw-signed/nginx-ignition-windows-arm64.exe build/windows/arm64.exe
       - name: Build Windows distribution files
-        run: make .build-distribution-windows VERSION=${VERSION}
+        run: make build-distribution-windows VERSION=${VERSION}
       - name: Stage Windows installers
         if: vars.SIGNPATH_ENABLED == 'true'
         run: |

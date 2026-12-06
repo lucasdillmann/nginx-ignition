@@ -32,6 +32,8 @@ import { hostFormValuesDefaults } from "./model/HostFormValuesDefaults"
 import HostSupportWarning from "./components/HostSupportWarning"
 import HostVpns from "./components/HostVpns"
 import CacheService from "../cache/CacheService"
+import RateLimitService from "../ratelimit/RateLimitService"
+import RateLimitResponse from "../ratelimit/model/RateLimitResponse"
 import CacheResponse from "../cache/model/CacheResponse"
 import MessageKey from "../../core/i18n/model/MessageKey.generated"
 import { I18n } from "../../core/i18n/I18n"
@@ -52,6 +54,7 @@ export default class HostFormPage extends React.Component<any, HostFormPageState
     private readonly hostService: HostService
     private readonly accessListService: AccessListService
     private readonly cacheService: CacheService
+    private readonly rateLimitService: RateLimitService
     private readonly nginxService: NginxService
     private readonly saveModal: ModalPreloader
     private readonly formRef: React.RefObject<FormInstance | null>
@@ -65,6 +68,7 @@ export default class HostFormPage extends React.Component<any, HostFormPageState
         this.hostService = new HostService()
         this.accessListService = new AccessListService()
         this.cacheService = new CacheService()
+        this.rateLimitService = new RateLimitService()
         this.nginxService = new NginxService()
         this.saveModal = new ModalPreloader()
         this.formRef = React.createRef()
@@ -211,6 +215,14 @@ export default class HostFormPage extends React.Component<any, HostFormPageState
         )
     }
 
+    private async fetchRateLimits(
+        pageSize: number,
+        pageNumber: number,
+        searchTerms?: string,
+    ): Promise<PageResponse<RateLimitResponse>> {
+        return this.rateLimitService.list(pageSize, pageNumber, searchTerms, true)
+    }
+
     private fetchAccessLists(
         pageSize: number,
         pageNumber: number,
@@ -351,6 +363,29 @@ export default class HostFormPage extends React.Component<any, HostFormPageState
                                     this.fetchCaches(pageSize, pageNumber, searchTerms)
                                 }
                                 allowEmpty
+                                disabled={
+                                    !isAccessGranted(UserAccessLevel.READ_ONLY, permissions => permissions.caches)
+                                }
+                            />
+                        </Form.Item>
+                        <Form.Item
+                            name="rateLimit"
+                            validateStatus={validationResult.getStatus("rateLimitIds")}
+                            help={validationResult.getMessage("rateLimitIds")}
+                            label={<I18n id={MessageKey.CommonRateLimitZones} />}
+                            tooltip={<I18n id={MessageKey.FrontendRatelimitPerContextHelp} />}
+                        >
+                            <PaginatedSelect<RateLimitResponse>
+                                itemDescription={item => item?.name}
+                                itemKey={item => item?.id}
+                                pageProvider={(pageSize, pageNumber, searchTerms) =>
+                                    this.fetchRateLimits(pageSize, pageNumber, searchTerms)
+                                }
+                                multiple
+                                allowEmpty
+                                disabled={
+                                    !isAccessGranted(UserAccessLevel.READ_ONLY, permissions => permissions.rateLimits)
+                                }
                             />
                         </Form.Item>
                         <Form.Item
@@ -366,6 +401,9 @@ export default class HostFormPage extends React.Component<any, HostFormPageState
                                     this.fetchAccessLists(pageSize, pageNumber, searchTerms)
                                 }
                                 allowEmpty
+                                disabled={
+                                    !isAccessGranted(UserAccessLevel.READ_ONLY, permissions => permissions.accessLists)
+                                }
                             />
                         </Form.Item>
                         <If condition={formValues.defaultServer}>
