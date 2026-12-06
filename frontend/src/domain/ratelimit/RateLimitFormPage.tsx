@@ -233,22 +233,21 @@ export default class RateLimitFormPage extends React.Component<unknown, RateLimi
 
                     <Flex className="ratelimit-form-inner-flex-container">
                         <Flex className="ratelimit-form-inner-flex-container-column ratelimit-form-expanded-label-size">
-                            <Form.Item label={<I18n id={MessageKey.FrontendRatelimitRateLimit} />} required>
+                            <Form.Item
+                                label={<I18n id={MessageKey.FrontendRatelimitRateLimit} />}
+                                required
+                                validateStatus={
+                                    validationResult.getStatus("rateLimit") || validationResult.getStatus("rateUnit")
+                                }
+                                help={
+                                    validationResult.getMessage("rateLimit") || validationResult.getMessage("rateUnit")
+                                }
+                            >
                                 <Space.Compact style={{ width: "100%" }}>
-                                    <Form.Item
-                                        name="rateLimit"
-                                        validateStatus={validationResult.getStatus("rateLimit")}
-                                        help={validationResult.getMessage("rateLimit")}
-                                        noStyle
-                                    >
+                                    <Form.Item name="rateLimit" noStyle>
                                         <InputNumber min={1} style={{ width: "100%" }} />
                                     </Form.Item>
-                                    <Form.Item
-                                        name="rateUnit"
-                                        validateStatus={validationResult.getStatus("rateUnit")}
-                                        help={validationResult.getMessage("rateUnit")}
-                                        noStyle
-                                    >
+                                    <Form.Item name="rateUnit" noStyle>
                                         <Select
                                             options={RATE_UNIT_OPTIONS_DATA.map(item => ({
                                                 value: item.value,
@@ -271,14 +270,14 @@ export default class RateLimitFormPage extends React.Component<unknown, RateLimi
                         </Flex>
 
                         <Flex className="ratelimit-form-inner-flex-container-column ratelimit-form-expanded-label-size">
-                            <Form.Item label={<I18n id={MessageKey.FrontendRatelimitZoneSizeMb} />} required>
+                            <Form.Item
+                                label={<I18n id={MessageKey.FrontendRatelimitZoneSizeMb} />}
+                                required
+                                validateStatus={validationResult.getStatus("zoneSizeMb")}
+                                help={validationResult.getMessage("zoneSizeMb")}
+                            >
                                 <Space.Compact style={{ width: "100%" }}>
-                                    <Form.Item
-                                        name="zoneSizeMb"
-                                        validateStatus={validationResult.getStatus("zoneSizeMb")}
-                                        help={validationResult.getMessage("zoneSizeMb")}
-                                        noStyle
-                                    >
+                                    <Form.Item name="zoneSizeMb" noStyle>
                                         <InputNumber min={1} style={{ width: "100%" }} />
                                     </Form.Item>
                                     <Space.Addon>

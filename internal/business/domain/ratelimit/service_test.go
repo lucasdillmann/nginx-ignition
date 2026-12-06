@@ -129,7 +129,8 @@ func Test_service(t *testing.T) {
 
 			enabled, err := newCommands(repository).IsEnabled(t.Context(), id)
 			require.NoError(t, err)
-			assert.True(t, enabled)
+			require.NotNil(t, enabled)
+			assert.True(t, *enabled)
 		})
 
 		t.Run("returns false for disabled rate limit", func(t *testing.T) {
@@ -144,10 +145,11 @@ func Test_service(t *testing.T) {
 
 			enabled, err := newCommands(repository).IsEnabled(t.Context(), id)
 			require.NoError(t, err)
-			assert.False(t, enabled)
+			require.NotNil(t, enabled)
+			assert.False(t, *enabled)
 		})
 
-		t.Run("returns false when not found", func(t *testing.T) {
+		t.Run("returns nil when not found", func(t *testing.T) {
 			ctrl := gomock.NewController(t)
 			defer ctrl.Finish()
 
@@ -157,7 +159,7 @@ func Test_service(t *testing.T) {
 
 			enabled, err := newCommands(repository).IsEnabled(t.Context(), id)
 			require.NoError(t, err)
-			assert.False(t, enabled)
+			assert.Nil(t, enabled)
 		})
 	})
 

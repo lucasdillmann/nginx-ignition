@@ -59,19 +59,19 @@ func (s *service) Exists(ctx context.Context, id uuid.UUID) (bool, error) {
 	return s.repository.ExistsByID(ctx, id)
 }
 
-func (s *service) IsEnabled(ctx context.Context, id uuid.UUID) (bool, error) {
+func (s *service) IsEnabled(ctx context.Context, id uuid.UUID) (*bool, error) {
 	rateLimit, err := s.repository.FindByID(ctx, id)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 
-	return rateLimit != nil && rateLimit.Enabled, nil
+	if rateLimit == nil {
+		return nil, nil
+	}
+
+	return &rateLimit.Enabled, nil
 }
 
 func (s *service) GetAllInUse(ctx context.Context) ([]RateLimit, error) {
 	return s.repository.FindAllInUse(ctx)
-}
-
-func (s *service) InUseByID(ctx context.Context, id uuid.UUID) (bool, error) {
-	return s.repository.InUseByID(ctx, id)
 }

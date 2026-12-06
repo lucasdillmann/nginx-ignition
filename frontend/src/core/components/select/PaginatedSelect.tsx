@@ -34,9 +34,8 @@ interface PaginatedSelectState<T> {
     searchTerms?: string
 }
 
-export interface PaginatedSelectProps<T> {
+interface PaginatedSelectBaseProps<T> {
     placeholder?: I18nMessage
-    onChange?: (selected?: T) => void
     pageProvider: (pageSize: number, pageNumber: number, searchTerms?: string) => Promise<PageResponse<T>>
     itemKey: (item: T) => string
     itemDescription: (item: T) => React.ReactNode
@@ -44,10 +43,22 @@ export interface PaginatedSelectProps<T> {
     disabled?: boolean
     allowEmpty?: boolean
     status?: InputStatus
-    value?: T | T[]
     autoFocus?: boolean
-    multiple?: true
 }
+
+interface PaginatedSelectSingleProps<T> extends PaginatedSelectBaseProps<T> {
+    multiple?: false
+    value?: T
+    onChange?: (selected?: T) => void
+}
+
+interface PaginatedSelectMultipleProps<T> extends PaginatedSelectBaseProps<T> {
+    multiple: true
+    value?: T[]
+    onChange?: (selected: T[]) => void
+}
+
+export type PaginatedSelectProps<T> = PaginatedSelectSingleProps<T> | PaginatedSelectMultipleProps<T>
 
 export default class PaginatedSelect<T> extends React.Component<PaginatedSelectProps<T>, PaginatedSelectState<T>> {
     constructor(props: PaginatedSelectProps<T>) {
@@ -150,16 +161,35 @@ export default class PaginatedSelect<T> extends React.Component<PaginatedSelectP
         this.handleSearch.clear()
     }
 
-    render() {
-        const { allowEmpty, disabled, status, value, onChange, placeholder, disableSearch, autoFocus, multiple } =
-            this.props
+    private selectedValue(): SelectOption<T> | SelectOption<T>[] | undefined {
+        const { multiple, value } = this.props
+        if (multiple === true) return (value ?? []).map(item => this.buildOption(item))
 
-        let selectedValue: SelectOption<T> | SelectOption<T>[] | undefined
-        if (Array.isArray(value)) {
-            selectedValue = value.map(item => this.buildOption(item))
-        } else if (value !== undefined && value !== null) {
-            selectedValue = this.buildOption(value)
+        if (value === undefined || value === null) return undefined
+        return this.buildOption(value)
+    }
+
+    private handleChange(option: unknown) {
+        const { multiple, onChange } = this.props
+        if (multiple === true) {
+            const options = (Array.isArray(option) ? option : option ? [option] : []) as SelectOption<T>[]
+            const items = options.map(selected => selected?.item).filter((item): item is T => item !== undefined)
+            onChange?.(items)
+
+            return
         }
+
+        const selected = option as SelectOption<T> | undefined
+        onChange?.(selected?.item)
+    }
+
+    private handleDeselect() {
+        const { multiple, onChange } = this.props
+        if (multiple !== true) onChange?.(undefined)
+    }
+
+    render() {
+        const { allowEmpty, disabled, status, placeholder, disableSearch, autoFocus, multiple } = this.props
 
         return (
             <Select<SelectOption<T>>
@@ -173,17 +203,10 @@ export default class PaginatedSelect<T> extends React.Component<PaginatedSelectP
                 allowClear={allowEmpty}
                 options={this.buildOptions()}
                 status={status}
-                value={selectedValue as SelectOption<T> | undefined}
-                mode={multiple ? "multiple" : undefined}
-                onChange={(_, option) => {
-                    if (multiple) {
-                        const options = (Array.isArray(option) ? option : [option]) as SelectOption<T>[]
-                        onChange?.(options.map(item => item.item).filter(item => item !== undefined) as unknown as T)
-                    } else {
-                        onChange?.((option as SelectOption<T>)?.item)
-                    }
-                }}
-                onDeselect={multiple ? undefined : () => onChange?.(undefined)}
+                value={this.selectedValue() as SelectOption<T> | undefined}
+                mode={multiple === true ? "multiple" : undefined}
+                onChange={(_, option) => this.handleChange(option)}
+                onDeselect={() => this.handleDeselect()}
                 onPopupScroll={event => this.handleScrollEvent(event)}
                 onOpenChange={open => this.handleDropdownVisibilityChange(open)}
                 autoFocus={autoFocus}

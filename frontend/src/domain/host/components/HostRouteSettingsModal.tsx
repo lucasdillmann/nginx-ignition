@@ -26,6 +26,12 @@ const ACCESS_LIST_SUPPORTED_ROUTE_TYPES: HostRouteType[] = [
     HostRouteType.PROXY,
     HostRouteType.STATIC_FILES,
 ]
+const RATE_LIMIT_SUPPORTED_ROUTE_TYPES: HostRouteType[] = [
+    HostRouteType.INTEGRATION,
+    HostRouteType.PROXY,
+    HostRouteType.STATIC_FILES,
+    HostRouteType.EXECUTE_CODE,
+]
 
 const HOST_ROUTE_PROTOCOL_OPTIONS_DATA = [
     {
@@ -151,25 +157,29 @@ export default class HostRouteSettingsModal extends React.Component<HostRouteSet
                         disabled={!isAccessGranted(UserAccessLevel.READ_ONLY, permissions => permissions.caches)}
                     />
                 </Form.Item>
-                <Form.Item
-                    {...ItemProps}
-                    name={[fieldPath, "rateLimit"]}
-                    validateStatus={validationResult.getStatus(`routes[${index}].rateLimitIds`)}
-                    help={validationResult.getMessage(`routes[${index}].rateLimitIds`)}
-                    label={<I18n id={MessageKey.CommonRateLimitZones} />}
-                    tooltip={<I18n id={MessageKey.FrontendRatelimitPerContextHelp} />}
-                >
-                    <PaginatedSelect<RateLimitResponse>
-                        itemDescription={item => item?.name}
-                        itemKey={item => item?.id}
-                        pageProvider={(pageSize, pageNumber, searchTerms) =>
-                            this.fetchRateLimits(pageSize, pageNumber, searchTerms)
-                        }
-                        multiple
-                        allowEmpty
-                        disabled={!isAccessGranted(UserAccessLevel.READ_ONLY, permissions => permissions.rateLimits)}
-                    />
-                </Form.Item>
+                <HostRouteConditionalConfig route={route} types={RATE_LIMIT_SUPPORTED_ROUTE_TYPES}>
+                    <Form.Item
+                        {...ItemProps}
+                        name={[fieldPath, "rateLimit"]}
+                        validateStatus={validationResult.getStatus(`routes[${index}].rateLimitIds`)}
+                        help={validationResult.getMessage(`routes[${index}].rateLimitIds`)}
+                        label={<I18n id={MessageKey.CommonRateLimitZones} />}
+                        tooltip={<I18n id={MessageKey.FrontendRatelimitPerContextHelp} />}
+                    >
+                        <PaginatedSelect<RateLimitResponse>
+                            itemDescription={item => item?.name}
+                            itemKey={item => item?.id}
+                            pageProvider={(pageSize, pageNumber, searchTerms) =>
+                                this.fetchRateLimits(pageSize, pageNumber, searchTerms)
+                            }
+                            multiple
+                            allowEmpty
+                            disabled={
+                                !isAccessGranted(UserAccessLevel.READ_ONLY, permissions => permissions.rateLimits)
+                            }
+                        />
+                    </Form.Item>
+                </HostRouteConditionalConfig>
                 <HostRouteConditionalConfig route={route} types={ACCESS_LIST_SUPPORTED_ROUTE_TYPES}>
                     <Form.Item
                         {...ItemProps}

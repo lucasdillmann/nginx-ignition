@@ -226,6 +226,13 @@ func (v *validator) validateRoute(
 		return err
 	}
 
+	if len(route.RateLimitIDs) > 0 && !supportsRouteRateLimits(route.Type) {
+		v.delegate.Add(
+			buildIndexedRoutePath(index, "rateLimitIds"),
+			i18n.M(ctx, i18n.K.CoreHostRouteRateLimitNotSupportedForType),
+		)
+	}
+
 	if err := v.validateRateLimits(
 		ctx,
 		route.RateLimitIDs,
@@ -559,6 +566,8 @@ func (v *validator) validateRateLimits(
 	rateLimitIDs []uuid.UUID,
 	path string,
 ) error {
+	seen := make(map[uuid.UUID]bool, len(rateLimitIDs))
+
 	for index, rateLimitID := range rateLimitIDs {
 		itemPath := fmt.Sprintf("%s[%d]", path, index)
 
@@ -567,22 +576,23 @@ func (v *validator) validateRateLimits(
 			continue
 		}
 
-		exists, err := v.rateLimitCommands.Exists(ctx, rateLimitID)
-		if err != nil {
-			return err
-		}
-
-		if !exists {
-			v.delegate.Add(itemPath, i18n.M(ctx, i18n.K.CoreHostRateLimitNotFound))
+		if seen[rateLimitID] {
+			v.delegate.Add(itemPath, i18n.M(ctx, i18n.K.CoreHostRateLimitDuplicated))
 			continue
 		}
+		seen[rateLimitID] = true
 
 		enabled, err := v.rateLimitCommands.IsEnabled(ctx, rateLimitID)
 		if err != nil {
 			return err
 		}
 
-		if !enabled {
+		if enabled == nil {
+			v.delegate.Add(itemPath, i18n.M(ctx, i18n.K.CoreHostRateLimitNotFound))
+			continue
+		}
+
+		if !*enabled {
 			v.delegate.Add(itemPath, i18n.M(ctx, i18n.K.CoreHostRateLimitDisabled))
 		}
 	}
@@ -592,6 +602,15 @@ func (v *validator) validateRateLimits(
 
 func buildIndexedRoutePath(index int, childPath string) string {
 	return fmt.Sprintf("routes[%d].%s", index, childPath)
+}
+
+func supportsRouteRateLimits(routeType RouteType) bool {
+	switch routeType {
+	case ProxyRouteType, IntegrationRouteType, StaticFilesRouteType, ExecuteCodeRouteType:
+		return true
+	default:
+		return false
+	}
 }
 
 func (v *validator) validateAccessList(

@@ -140,8 +140,7 @@ func (r *repository) FindAllInUse(ctx context.Context) ([]ratelimit.RateLimit, e
 	err := r.database.Select().
 		Model(&models).
 		Where(enabledFilter, true).
-		Where("id in (?)", hostSubquery).
-		WhereOr("id in (?)", routeSubquery).
+		Where("(id IN (?) OR id IN (?))", hostSubquery, routeSubquery).
 		Order("name").
 		Scan(ctx)
 	if err != nil {
