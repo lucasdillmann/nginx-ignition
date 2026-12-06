@@ -12,9 +12,17 @@ import HostRequest, {
     HostRouteIntegration,
     HostRouteProtocol,
     HostRouteStaticResponse,
-    HostRouteType,
     HostVpn,
 } from "./model/HostRequest"
+import {
+    supportsAccessList,
+    supportsIntegration,
+    supportsRateLimit,
+    supportsRedirectCode,
+    supportsSourceCode,
+    supportsStaticResponse,
+    supportsTargetUri,
+} from "./model/HostRouteSupport"
 import CertificateService from "../certificate/CertificateService"
 import IntegrationService from "../integration/IntegrationService"
 import AccessListService from "../accesslist/AccessListService"
@@ -119,13 +127,16 @@ class HostConverter {
         )
         const rateLimitPromise = this.rateLimitsToFormValues(route.rateLimitIds)
         const integrationPromise =
-            this.notNull(route.integration) && route.type === HostRouteType.INTEGRATION
+            this.notNull(route.integration) && supportsIntegration(route.type)
                 ? this.integrationToFormValues(route.integration!!).catch(() =>
                       this.integrationFallback(route.integration!!),
                   )
                 : Promise.resolve(undefined)
 
-        const response = this.notNull(route.response) ? this.staticResponseToFormValues(route.response!!) : undefined
+        const response =
+            this.notNull(route.response) && supportsStaticResponse(route.type)
+                ? this.staticResponseToFormValues(route.response!!)
+                : undefined
 
         const [accessList, cache, integration, rateLimit] = await Promise.all([
             accessListPromise,
@@ -246,30 +257,22 @@ class HostConverter {
             protocol,
         } = route
         const response =
-            type === HostRouteType.STATIC_RESPONSE && this.notNull(route.response)
+            supportsStaticResponse(type) && this.notNull(route.response)
                 ? this.formValuesToStaticResponse(route.response!!)
                 : undefined
         const formIntegration = route.integration
         const integration =
-            type === HostRouteType.INTEGRATION &&
+            supportsIntegration(type) &&
             this.notNull(formIntegration) &&
             this.notNull(formIntegration!.integration) &&
             this.notNull(formIntegration!.option)
                 ? this.formValuesToIntegration(formIntegration!)
                 : undefined
-        const targetUriForType =
-            type === HostRouteType.INTEGRATION ||
-            type === HostRouteType.PROXY ||
-            type === HostRouteType.REDIRECT ||
-            type === HostRouteType.STATIC_FILES
-                ? targetUri
-                : undefined
-        const sourceCodeForType = type === HostRouteType.EXECUTE_CODE ? sourceCode : undefined
-        const redirectCodeForType = type === HostRouteType.REDIRECT ? redirectCode : undefined
-        const accessListIdForType =
-            type === HostRouteType.INTEGRATION || type === HostRouteType.PROXY || type === HostRouteType.STATIC_FILES
-                ? accessList?.id
-                : undefined
+        const targetUriForType = supportsTargetUri(type) ? targetUri : undefined
+        const sourceCodeForType = supportsSourceCode(type) ? sourceCode : undefined
+        const redirectCodeForType = supportsRedirectCode(type) ? redirectCode : undefined
+        const accessListIdForType = supportsAccessList(type) ? accessList?.id : undefined
+        const rateLimitIdsForType = supportsRateLimit(type) ? (route.rateLimit?.map(item => item.id) ?? []) : []
 
         return {
             priority,
@@ -285,7 +288,7 @@ class HostConverter {
             sourceCode: sourceCodeForType,
             accessListId: accessListIdForType,
             cacheId: cache?.id,
-            rateLimitIds: route.rateLimit?.map(rateLimit => rateLimit.id) ?? [],
+            rateLimitIds: rateLimitIdsForType,
         }
     }
 

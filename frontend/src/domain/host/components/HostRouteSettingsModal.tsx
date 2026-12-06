@@ -19,19 +19,11 @@ import { I18n } from "../../../core/i18n/I18n"
 import MessageKey from "../../../core/i18n/model/MessageKey.generated"
 import { isAccessGranted } from "../../../core/components/accesscontrol/IsAccessGranted"
 import { UserAccessLevel } from "../../user/model/UserAccessLevel"
-
-const PROXY_ROUTE_TYPES: HostRouteType[] = [HostRouteType.INTEGRATION, HostRouteType.PROXY]
-const ACCESS_LIST_SUPPORTED_ROUTE_TYPES: HostRouteType[] = [
-    HostRouteType.INTEGRATION,
-    HostRouteType.PROXY,
-    HostRouteType.STATIC_FILES,
-]
-const RATE_LIMIT_SUPPORTED_ROUTE_TYPES: HostRouteType[] = [
-    HostRouteType.INTEGRATION,
-    HostRouteType.PROXY,
-    HostRouteType.STATIC_FILES,
-    HostRouteType.EXECUTE_CODE,
-]
+import {
+    ACCESS_LIST_SUPPORTED_ROUTE_TYPES,
+    PROXY_ROUTE_TYPES,
+    RATE_LIMIT_SUPPORTED_ROUTE_TYPES,
+} from "../model/HostRouteSupport"
 
 const HOST_ROUTE_PROTOCOL_OPTIONS_DATA = [
     {

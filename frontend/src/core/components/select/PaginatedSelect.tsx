@@ -172,7 +172,10 @@ export default class PaginatedSelect<T> extends React.Component<PaginatedSelectP
     private handleChange(option: unknown) {
         const { multiple, onChange } = this.props
         if (multiple === true) {
-            const options = (Array.isArray(option) ? option : option ? [option] : []) as SelectOption<T>[]
+            let options: SelectOption<T>[] = []
+            if (Array.isArray(option)) options = option as SelectOption<T>[]
+            else if (option) options = [option as SelectOption<T>]
+
             const items = options.map(selected => selected?.item).filter((item): item is T => item !== undefined)
             onChange?.(items)
 
