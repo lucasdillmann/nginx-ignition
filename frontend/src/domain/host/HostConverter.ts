@@ -120,7 +120,9 @@ class HostConverter {
         const rateLimitPromise = this.rateLimitsToFormValues(route.rateLimitIds)
         const integrationPromise =
             this.notNull(route.integration) && route.type === HostRouteType.INTEGRATION
-                ? this.integrationToFormValues(route.integration!!).catch(() => this.integrationFallback(route.integration!!))
+                ? this.integrationToFormValues(route.integration!!).catch(() =>
+                      this.integrationFallback(route.integration!!),
+                  )
                 : Promise.resolve(undefined)
 
         const response = this.notNull(route.response) ? this.staticResponseToFormValues(route.response!!) : undefined

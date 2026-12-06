@@ -185,7 +185,9 @@ export default class HostRouteSettingsModal extends React.Component<HostRouteSet
                                 this.fetchAccessLists(pageSize, pageNumber, searchTerms)
                             }
                             allowEmpty
-                            disabled={!isAccessGranted(UserAccessLevel.READ_ONLY, permissions => permissions.accessLists)}
+                            disabled={
+                                !isAccessGranted(UserAccessLevel.READ_ONLY, permissions => permissions.accessLists)
+                            }
                         />
                     </Form.Item>
                 </HostRouteConditionalConfig>

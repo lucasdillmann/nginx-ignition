@@ -363,7 +363,9 @@ export default class HostFormPage extends React.Component<any, HostFormPageState
                                     this.fetchCaches(pageSize, pageNumber, searchTerms)
                                 }
                                 allowEmpty
-                                disabled={!isAccessGranted(UserAccessLevel.READ_ONLY, permissions => permissions.caches)}
+                                disabled={
+                                    !isAccessGranted(UserAccessLevel.READ_ONLY, permissions => permissions.caches)
+                                }
                             />
                         </Form.Item>
                         <Form.Item
@@ -399,7 +401,9 @@ export default class HostFormPage extends React.Component<any, HostFormPageState
                                     this.fetchAccessLists(pageSize, pageNumber, searchTerms)
                                 }
                                 allowEmpty
-                                disabled={!isAccessGranted(UserAccessLevel.READ_ONLY, permissions => permissions.accessLists)}
+                                disabled={
+                                    !isAccessGranted(UserAccessLevel.READ_ONLY, permissions => permissions.accessLists)
+                                }
                             />
                         </Form.Item>
                         <If condition={formValues.defaultServer}>
