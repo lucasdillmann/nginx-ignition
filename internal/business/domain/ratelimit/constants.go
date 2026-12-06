@@ -15,5 +15,5 @@ const (
 
 var (
 	rejectionStatusCodeRange = valuerange.New(400, 599)
-	customTrackingKeyPattern = regexp.MustCompile(`^(\$[A-Za-z0-9_]+)+$`)
+	customTrackingKeyPattern = regexp.MustCompile(`^(?:\$[A-Za-z0-9_]+|[A-Za-z0-9_.:\-])+$`)
 )

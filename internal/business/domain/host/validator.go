@@ -568,16 +568,14 @@ func (v *validator) validateRateLimits(
 ) error {
 	seen := make(map[uuid.UUID]bool, len(rateLimitIDs))
 
-	for index, rateLimitID := range rateLimitIDs {
-		itemPath := fmt.Sprintf("%s[%d]", path, index)
-
+	for _, rateLimitID := range rateLimitIDs {
 		if rateLimitID == uuid.Nil {
-			v.delegate.Add(itemPath, i18n.M(ctx, i18n.K.CoreHostRateLimitNotFound))
+			v.delegate.Add(path, i18n.M(ctx, i18n.K.CoreHostRateLimitNotFound))
 			continue
 		}
 
 		if seen[rateLimitID] {
-			v.delegate.Add(itemPath, i18n.M(ctx, i18n.K.CoreHostRateLimitDuplicated))
+			v.delegate.Add(path, i18n.M(ctx, i18n.K.CoreHostRateLimitDuplicated))
 			continue
 		}
 		seen[rateLimitID] = true
@@ -588,12 +586,12 @@ func (v *validator) validateRateLimits(
 		}
 
 		if enabled == nil {
-			v.delegate.Add(itemPath, i18n.M(ctx, i18n.K.CoreHostRateLimitNotFound))
+			v.delegate.Add(path, i18n.M(ctx, i18n.K.CoreHostRateLimitNotFound))
 			continue
 		}
 
 		if !*enabled {
-			v.delegate.Add(itemPath, i18n.M(ctx, i18n.K.CoreHostRateLimitDisabled))
+			v.delegate.Add(path, i18n.M(ctx, i18n.K.CoreHostRateLimitDisabled))
 		}
 	}
 

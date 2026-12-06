@@ -88,3 +88,25 @@ func Test_mainConfigurationProvider_rateLimitZone(t *testing.T) {
 		"limit_req_zone $binary_remote_addr zone="+rateLimitZoneName(&zone)+":10m rate=10r/s;",
 	)
 }
+
+func Test_mainConfigurationProvider_rateLimitZone_customKey(t *testing.T) {
+	provider := &mainConfigurationProvider{}
+	id := uuid.New()
+	key := "$remote_addr:$http_x_forwarded_for"
+	zone := ratelimit.RateLimit{
+		ID:                  id,
+		Enabled:             true,
+		Name:                "x",
+		RateLimit:           10,
+		RateUnit:            ratelimit.SecondRateUnit,
+		ZoneSizeMB:          10,
+		TrackingMode:        ratelimit.CustomTrackingMode,
+		CustomTrackingKey:   &key,
+		RejectionStatusCode: 429,
+		LogLevel:            ratelimit.WarnLogLevel,
+	}
+
+	result := provider.getRateLimitZoneDefinitions([]ratelimit.RateLimit{zone})
+
+	assert.Contains(t, result, "limit_req_zone $remote_addr:$http_x_forwarded_for zone=")
+}

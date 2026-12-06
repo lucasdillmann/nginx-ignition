@@ -112,20 +112,42 @@ func Test_validator(t *testing.T) {
 	})
 
 	t.Run("custom tracking mode with key passes", func(t *testing.T) {
-		rateLimit := newRateLimit()
-		rateLimit.TrackingMode = CustomTrackingMode
-		rateLimit.CustomTrackingKey = new("$http_x_api_key")
+		keys := []string{
+			"$http_x_api_key",
+			"$remote_addr:$http_x_forwarded_for",
+			"user_$remote_user",
+			"$scheme$host$request_uri",
+			"$remote_addr$http_user_agent",
+		}
 
-		err := newValidator(newValidatorMockedRepository(t)).validate(t.Context(), rateLimit)
-		assert.NoError(t, err)
+		for _, key := range keys {
+			rateLimit := newRateLimit()
+			rateLimit.TrackingMode = CustomTrackingMode
+			rateLimit.CustomTrackingKey = new(key)
+
+			err := newValidator(newValidatorMockedRepository(t)).validate(t.Context(), rateLimit)
+			assert.NoError(t, err)
+		}
 	})
 
 	t.Run("custom tracking mode rejects unsafe key", func(t *testing.T) {
-		rateLimit := newRateLimit()
-		rateLimit.TrackingMode = CustomTrackingMode
-		rateLimit.CustomTrackingKey = new("$remote_addr;\ninclude /etc/passwd;")
+		keys := []string{
+			"$remote_addr;\ninclude /etc/passwd;",
+			"$remote_addr 'bad'",
+			"$remote_addr{bad}",
+			"$remote_addr;bad",
+			"$remote_addr bad",
+			"$",
+			"$-bad",
+		}
 
-		err := newValidator(newValidatorMockedRepository(t)).validate(t.Context(), rateLimit)
-		assert.Error(t, err)
+		for _, key := range keys {
+			rateLimit := newRateLimit()
+			rateLimit.TrackingMode = CustomTrackingMode
+			rateLimit.CustomTrackingKey = new(key)
+
+			err := newValidator(newValidatorMockedRepository(t)).validate(t.Context(), rateLimit)
+			assert.Error(t, err)
+		}
 	})
 }
