@@ -119,4 +119,13 @@ func Test_validator(t *testing.T) {
 		err := newValidator(newValidatorMockedRepository(t)).validate(t.Context(), rateLimit)
 		assert.NoError(t, err)
 	})
+
+	t.Run("custom tracking mode rejects unsafe key", func(t *testing.T) {
+		rateLimit := newRateLimit()
+		rateLimit.TrackingMode = CustomTrackingMode
+		rateLimit.CustomTrackingKey = new("$remote_addr;\ninclude /etc/passwd;")
+
+		err := newValidator(newValidatorMockedRepository(t)).validate(t.Context(), rateLimit)
+		assert.Error(t, err)
+	})
 }

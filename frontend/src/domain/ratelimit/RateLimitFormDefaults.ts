@@ -6,7 +6,7 @@ export function rateLimitFormDefaults(): RateLimitFormValues {
         name: "",
         enabled: true,
         dryRun: false,
-        noDelay: true,
+        noDelay: false,
         logLevel: LogLevel.WARN,
         trackingMode: TrackingMode.BINARY_REMOTE_ADDR,
         customTrackingKey: "",

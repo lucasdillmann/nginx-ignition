@@ -2,6 +2,7 @@ package host
 
 import (
 	"encoding/json"
+	"sort"
 
 	"github.com/google/uuid"
 
@@ -271,8 +272,13 @@ func toRouteRateLimitModels(ids []uuid.UUID) []hostRouteRateLimitModel {
 }
 
 func hostRateLimitIDs(items []hostRateLimitModel) []uuid.UUID {
-	ids := make([]uuid.UUID, len(items))
-	for index, item := range items {
+	sorted := append([]hostRateLimitModel(nil), items...)
+	sort.Slice(sorted, func(i, j int) bool {
+		return sorted[i].SortOrder < sorted[j].SortOrder
+	})
+
+	ids := make([]uuid.UUID, len(sorted))
+	for index, item := range sorted {
 		ids[index] = item.RateLimitID
 	}
 
@@ -280,8 +286,13 @@ func hostRateLimitIDs(items []hostRateLimitModel) []uuid.UUID {
 }
 
 func hostRouteRateLimitIDs(items []hostRouteRateLimitModel) []uuid.UUID {
-	ids := make([]uuid.UUID, len(items))
-	for index, item := range items {
+	sorted := append([]hostRouteRateLimitModel(nil), items...)
+	sort.Slice(sorted, func(i, j int) bool {
+		return sorted[i].SortOrder < sorted[j].SortOrder
+	})
+
+	ids := make([]uuid.UUID, len(sorted))
+	for index, item := range sorted {
 		ids[index] = item.RateLimitID
 	}
 

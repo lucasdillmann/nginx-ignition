@@ -41,5 +41,3 @@ create index idx_host_route_rate_limit_host_route_id on host_route_rate_limit (h
 create index idx_host_route_rate_limit_rate_limit_id on host_route_rate_limit (rate_limit_id);
 
 alter table "user" add column rate_limits_access_level varchar(32) not null default 'NO_ACCESS';
-
-update "user" set rate_limits_access_level = 'READ_WRITE';

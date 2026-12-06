@@ -17,6 +17,8 @@ import RateLimitResponse from "../../ratelimit/model/RateLimitResponse"
 import HostRouteConditionalConfig from "./HostRouteConditionalConfig"
 import { I18n } from "../../../core/i18n/I18n"
 import MessageKey from "../../../core/i18n/model/MessageKey.generated"
+import { isAccessGranted } from "../../../core/components/accesscontrol/IsAccessGranted"
+import { UserAccessLevel } from "../../user/model/UserAccessLevel"
 
 const PROXY_ROUTE_TYPES: HostRouteType[] = [HostRouteType.INTEGRATION, HostRouteType.PROXY]
 const ACCESS_LIST_SUPPORTED_ROUTE_TYPES: HostRouteType[] = [
@@ -146,6 +148,7 @@ export default class HostRouteSettingsModal extends React.Component<HostRouteSet
                             this.fetchCaches(pageSize, pageNumber, searchTerms)
                         }
                         allowEmpty
+                        disabled={!isAccessGranted(UserAccessLevel.READ_ONLY, permissions => permissions.caches)}
                     />
                 </Form.Item>
                 <Form.Item
@@ -164,6 +167,7 @@ export default class HostRouteSettingsModal extends React.Component<HostRouteSet
                         }
                         multiple
                         allowEmpty
+                        disabled={!isAccessGranted(UserAccessLevel.READ_ONLY, permissions => permissions.rateLimits)}
                     />
                 </Form.Item>
                 <HostRouteConditionalConfig route={route} types={ACCESS_LIST_SUPPORTED_ROUTE_TYPES}>
@@ -181,6 +185,7 @@ export default class HostRouteSettingsModal extends React.Component<HostRouteSet
                                 this.fetchAccessLists(pageSize, pageNumber, searchTerms)
                             }
                             allowEmpty
+                            disabled={!isAccessGranted(UserAccessLevel.READ_ONLY, permissions => permissions.accessLists)}
                         />
                     </Form.Item>
                 </HostRouteConditionalConfig>

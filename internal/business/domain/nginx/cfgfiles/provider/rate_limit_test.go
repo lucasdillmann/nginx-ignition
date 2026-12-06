@@ -54,6 +54,15 @@ func Test_buildRateLimitConfig(t *testing.T) {
 		out := buildRateLimitConfig([]ratelimit.RateLimit{noDelay}, []uuid.UUID{id})
 		assert.NotContains(t, out, "nodelay")
 	})
+
+	t.Run("omits burst when burst is zero", func(t *testing.T) {
+		noBurst := zone
+		noBurst.Burst = 0
+		noBurst.NoDelay = false
+		out := buildRateLimitConfig([]ratelimit.RateLimit{noBurst}, []uuid.UUID{id})
+		assert.NotContains(t, out, "burst=")
+		assert.Contains(t, out, "limit_req zone="+rateLimitZoneName(&noBurst)+";")
+	})
 }
 
 func Test_mainConfigurationProvider_rateLimitZone(t *testing.T) {

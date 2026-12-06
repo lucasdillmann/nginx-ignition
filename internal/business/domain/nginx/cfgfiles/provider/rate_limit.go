@@ -95,11 +95,14 @@ func buildRateLimitConfig(rateLimits []ratelimit.RateLimit, rateLimitIDs []uuid.
 	for _, rateLimit := range applied {
 		_, _ = builder.WriteString("limit_req zone=")
 		_, _ = builder.WriteString(rateLimitZoneName(rateLimit))
-		_, _ = builder.WriteString(" burst=")
-		_, _ = builder.WriteString(strconv.Itoa(rateLimit.Burst))
 
-		if rateLimit.NoDelay {
-			_, _ = builder.WriteString(" nodelay")
+		if rateLimit.Burst > 0 {
+			_, _ = builder.WriteString(" burst=")
+			_, _ = builder.WriteString(strconv.Itoa(rateLimit.Burst))
+
+			if rateLimit.NoDelay {
+				_, _ = builder.WriteString(" nodelay")
+			}
 		}
 
 		_, _ = builder.WriteString(";\n")

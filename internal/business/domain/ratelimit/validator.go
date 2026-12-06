@@ -6,10 +6,7 @@ import (
 
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/i18n"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/validation"
-	"github.com/lucasdillmann/nginx-ignition/internal/business/core/valuerange"
 )
-
-var rejectionStatusCodeRange = valuerange.New(400, 599)
 
 type validator struct {
 	delegate   *validation.ConsistencyValidator
@@ -129,6 +126,14 @@ func (v *validator) validateTrackingMode(ctx context.Context, rateLimit *RateLim
 			v.delegate.Add(
 				"customTrackingKey",
 				i18n.M(ctx, i18n.K.CoreRatelimitCustomTrackingKeyRequired),
+			)
+			return
+		}
+
+		if !customTrackingKeyPattern.MatchString(strings.TrimSpace(*rateLimit.CustomTrackingKey)) {
+			v.delegate.Add(
+				"customTrackingKey",
+				i18n.M(ctx, i18n.K.CoreRatelimitInvalidCustomTrackingKey),
 			)
 		}
 
