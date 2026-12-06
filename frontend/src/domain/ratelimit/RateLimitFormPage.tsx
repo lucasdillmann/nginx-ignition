@@ -146,16 +146,6 @@ export default class RateLimitFormPage extends React.Component<unknown, RateLimi
                         </p>
 
                         <Form.Item
-                            name="name"
-                            validateStatus={validationResult.getStatus("name")}
-                            help={validationResult.getMessage("name")}
-                            label={<I18n id={MessageKey.CommonName} />}
-                            required
-                        >
-                            <Input />
-                        </Form.Item>
-
-                        <Form.Item
                             name="enabled"
                             validateStatus={validationResult.getStatus("enabled")}
                             help={validationResult.getMessage("enabled")}
@@ -163,6 +153,16 @@ export default class RateLimitFormPage extends React.Component<unknown, RateLimi
                             required
                         >
                             <Switch />
+                        </Form.Item>
+
+                        <Form.Item
+                            name="name"
+                            validateStatus={validationResult.getStatus("name")}
+                            help={validationResult.getMessage("name")}
+                            label={<I18n id={MessageKey.CommonName} />}
+                            required
+                        >
+                            <Input />
                         </Form.Item>
                     </Flex>
 
