@@ -31,6 +31,7 @@ export default class OnboardingService {
                 vpns: UserAccessLevel.READ_WRITE,
                 caches: UserAccessLevel.READ_WRITE,
                 trafficStats: UserAccessLevel.READ_ONLY,
+                rateLimits: UserAccessLevel.READ_WRITE,
             },
         }
 

@@ -10,6 +10,7 @@ import (
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/cache"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/host"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/nginx/cfgfiles/provider"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/ratelimit"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/settings"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/stream"
 )
@@ -40,6 +41,8 @@ func Test_Facade(t *testing.T) {
 			streamCmds.EXPECT().GetAllEnabled(t.Context()).Return([]stream.Stream{}, nil)
 			cacheCmds := cache.NewMockedCommands(ctrl)
 			cacheCmds.EXPECT().GetAllInUse(t.Context()).Return([]cache.Cache{}, nil)
+			rateLimitCmds := ratelimit.NewMockedCommands(ctrl)
+			rateLimitCmds.EXPECT().GetAllInUse(gomock.Any()).Return([]ratelimit.RateLimit{}, nil)
 
 			mockProvider := provider.NewMockedProvider(ctrl)
 			mockProvider.EXPECT().
@@ -55,11 +58,12 @@ func Test_Facade(t *testing.T) {
 			settingsCmds.EXPECT().Get(t.Context()).Return(&settings.Settings{}, nil)
 
 			facade := &Facade{
-				hostCommands:     hostCmds,
-				streamCommands:   streamCmds,
-				cacheCommands:    cacheCmds,
-				settingsCommands: settingsCmds,
-				providers:        []provider.Provider{mockProvider},
+				hostCommands:      hostCmds,
+				streamCommands:    streamCmds,
+				cacheCommands:     cacheCmds,
+				rateLimitCommands: rateLimitCmds,
+				settingsCommands:  settingsCmds,
+				providers:         []provider.Provider{mockProvider},
 			}
 
 			configFiles, hosts, streams, err := facade.GetConfigurationFiles(
@@ -90,14 +94,17 @@ func Test_Facade(t *testing.T) {
 			streamCmds.EXPECT().GetAllEnabled(gomock.Any()).Return([]stream.Stream{}, nil)
 			cacheCmds := cache.NewMockedCommands(ctrl)
 			cacheCmds.EXPECT().GetAllInUse(gomock.Any()).Return([]cache.Cache{}, nil)
+			rateLimitCmds := ratelimit.NewMockedCommands(ctrl)
+			rateLimitCmds.EXPECT().GetAllInUse(gomock.Any()).Return([]ratelimit.RateLimit{}, nil)
 			settingsCmds := settings.NewMockedCommands(ctrl)
 			settingsCmds.EXPECT().Get(gomock.Any()).Return(nil, assert.AnError)
 
 			facade := &Facade{
-				hostCommands:     hostCmds,
-				streamCommands:   streamCmds,
-				cacheCommands:    cacheCmds,
-				settingsCommands: settingsCmds,
+				hostCommands:      hostCmds,
+				streamCommands:    streamCmds,
+				cacheCommands:     cacheCmds,
+				rateLimitCommands: rateLimitCmds,
+				settingsCommands:  settingsCmds,
 			}
 			_, _, _, err := facade.GetConfigurationFiles(t.Context(), paths, features)
 			assert.ErrorIs(t, err, assert.AnError)
@@ -145,6 +152,8 @@ func Test_Facade(t *testing.T) {
 			streamCmds.EXPECT().GetAllEnabled(t.Context()).Return([]stream.Stream{}, nil)
 			cacheCmds := cache.NewMockedCommands(ctrl)
 			cacheCmds.EXPECT().GetAllInUse(t.Context()).Return([]cache.Cache{}, nil)
+			rateLimitCmds := ratelimit.NewMockedCommands(ctrl)
+			rateLimitCmds.EXPECT().GetAllInUse(gomock.Any()).Return([]ratelimit.RateLimit{}, nil)
 
 			mockProvider := provider.NewMockedProvider(ctrl)
 			mockProvider.EXPECT().Provide(gomock.Any()).Return(nil, assert.AnError)
@@ -153,11 +162,12 @@ func Test_Facade(t *testing.T) {
 			settingsCmds.EXPECT().Get(gomock.Any()).Return(&settings.Settings{}, nil).AnyTimes()
 
 			facade := &Facade{
-				hostCommands:     hostCmds,
-				streamCommands:   streamCmds,
-				cacheCommands:    cacheCmds,
-				settingsCommands: settingsCmds,
-				providers:        []provider.Provider{mockProvider},
+				hostCommands:      hostCmds,
+				streamCommands:    streamCmds,
+				cacheCommands:     cacheCmds,
+				rateLimitCommands: rateLimitCmds,
+				settingsCommands:  settingsCmds,
+				providers:         []provider.Provider{mockProvider},
 			}
 
 			_, _, _, err := facade.GetConfigurationFiles(t.Context(), paths, features)
@@ -171,6 +181,8 @@ func Test_Facade(t *testing.T) {
 			streamCmds.EXPECT().GetAllEnabled(t.Context()).Return([]stream.Stream{}, nil)
 			cacheCmds := cache.NewMockedCommands(ctrl)
 			cacheCmds.EXPECT().GetAllInUse(t.Context()).Return([]cache.Cache{}, nil)
+			rateLimitCmds := ratelimit.NewMockedCommands(ctrl)
+			rateLimitCmds.EXPECT().GetAllInUse(gomock.Any()).Return([]ratelimit.RateLimit{}, nil)
 
 			p1 := provider.NewMockedProvider(ctrl)
 			p1.EXPECT().Provide(gomock.Any()).Return([]provider.File{{Name: "f1.conf"}}, nil)
@@ -181,11 +193,12 @@ func Test_Facade(t *testing.T) {
 			settingsCmds.EXPECT().Get(gomock.Any()).Return(&settings.Settings{}, nil).AnyTimes()
 
 			facade := &Facade{
-				hostCommands:     hostCmds,
-				streamCommands:   streamCmds,
-				cacheCommands:    cacheCmds,
-				settingsCommands: settingsCmds,
-				providers:        []provider.Provider{p1, p2},
+				hostCommands:      hostCmds,
+				streamCommands:    streamCmds,
+				cacheCommands:     cacheCmds,
+				rateLimitCommands: rateLimitCmds,
+				settingsCommands:  settingsCmds,
+				providers:         []provider.Provider{p1, p2},
 			}
 
 			files, _, _, err := facade.GetConfigurationFiles(t.Context(), paths, features)

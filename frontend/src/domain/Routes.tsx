@@ -15,6 +15,7 @@ import {
     SettingOutlined,
     TeamOutlined,
     DownloadOutlined,
+    DashboardOutlined,
     ApartmentOutlined,
     RocketOutlined,
 } from "@ant-design/icons"
@@ -39,6 +40,8 @@ import VpnListPage from "./vpn/VpnListPage"
 import VpnFormPage from "./vpn/VpnFormPage"
 import CacheFormPage from "./cache/CacheFormPage"
 import CacheListPage from "./cache/CacheListPage"
+import RateLimitListPage from "./ratelimit/RateLimitListPage"
+import RateLimitFormPage from "./ratelimit/RateLimitFormPage"
 import TrafficStatsPage from "./trafficstats/TrafficStatsPage"
 import MessageKey from "../core/i18n/model/MessageKey.generated"
 
@@ -182,6 +185,23 @@ const Routes: AppRoute[] = [
         menuItem: {
             description: MessageKey.CommonCacheConfigurations,
             icon: <RocketOutlined />,
+        },
+    },
+    {
+        path: "/rate-limits/:id",
+        requiresAuthentication: true,
+        fullPage: false,
+        component: <RateLimitFormPage />,
+        activeMenuItemPath: "/rate-limits",
+    },
+    {
+        path: "/rate-limits",
+        requiresAuthentication: true,
+        fullPage: false,
+        component: <RateLimitListPage />,
+        menuItem: {
+            description: MessageKey.CommonRateLimits,
+            icon: <DashboardOutlined />,
         },
     },
     {

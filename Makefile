@@ -26,7 +26,7 @@ endif
 .backend-lint: .backend-prerequisites .backend-test-mocks
 	go tool -modfile=tools/go.mod golangci-lint run ./internal/...
 
-.frontend-build: .frontend-prerequisites .generate-i18n-files
+build-frontend: .frontend-prerequisites .generate-i18n-files
 	cd frontend/ && pnpm run build
 	@find internal/api/domain/frontend/static -mindepth 1 -maxdepth 1 ! -name '.gitkeep' -exec rm -rf {} +
 	cp -Rf frontend/build/. internal/api/domain/frontend/static/
@@ -34,22 +34,22 @@ endif
 .capture-prerequisites:
 	cd tools/capture && pnpm install $(PNPM_INSTALL_FLAGS) && pnpm exec playwright install chromium
 
-.docs-screenshots: .capture-prerequisites .frontend-build
+.docs-screenshots: .capture-prerequisites build-frontend
 	cd tools/capture && node ./src/capture.mjs screenshots
 
-.docs-videos: .capture-prerequisites .frontend-build
+.docs-videos: .capture-prerequisites build-frontend
 	cd tools/capture && node ./src/capture.mjs videos
 
 docs-assets: .docs-screenshots .docs-videos
 
-.backend-build: .backend-prerequisites .generate-i18n-files .frontend-build
-	$(MAKE) .backend-build-file OS=linux ARCH=amd64 DIR=linux
-	$(MAKE) .backend-build-file OS=linux ARCH=arm64 DIR=linux
-	$(MAKE) .backend-build-file OS=darwin ARCH=arm64 DIR=macos
-	$(MAKE) .backend-build-file OS=windows ARCH=amd64 DIR=windows EXT=.exe
-	$(MAKE) .backend-build-file OS=windows ARCH=arm64 DIR=windows EXT=.exe
+build-backend: .backend-prerequisites .generate-i18n-files build-frontend
+	$(MAKE) .build-backend-file OS=linux ARCH=amd64 DIR=linux
+	$(MAKE) .build-backend-file OS=linux ARCH=arm64 DIR=linux
+	$(MAKE) .build-backend-file OS=darwin ARCH=arm64 DIR=macos
+	$(MAKE) .build-backend-file OS=windows ARCH=amd64 DIR=windows EXT=.exe
+	$(MAKE) .build-backend-file OS=windows ARCH=arm64 DIR=windows EXT=.exe
 
-.backend-build-file:
+.build-backend-file:
 	@if [ "$(OS)" = "windows" ]; then $(MAKE) .windows-versioninfo VERSION=$(VERSION); fi
 	GOOS=$(OS) GOARCH=$(ARCH) CGO_ENABLED=0 go build -ldflags "$(LDFLAGS)" -o build/$(DIR)/$(ARCH)$(EXT) ./cmd
 
@@ -65,7 +65,7 @@ docs-assets: .docs-screenshots .docs-videos
 .generate-i18n-files:
 	cd tools/i18n && go run .
 
-.build-release-docker-image:
+build-release-docker-image:
 	docker buildx build \
 		--progress=plain \
 		--cache-from type=registry,ref=$(DOCKER_IMAGE):buildcache \
@@ -84,16 +84,25 @@ docs-assets: .docs-screenshots .docs-videos
 		--platform linux/amd64,linux/arm64 \
 		--push .
 
-.build-distribution-files: .build-distribution-non-windows .build-distribution-windows
+build-docker-cache: build-backend
+	docker buildx build \
+		--progress=plain \
+		--cache-from type=registry,ref=$(DOCKER_IMAGE):buildcache \
+		--cache-to type=registry,ref=$(DOCKER_IMAGE):buildcache,mode=max \
+		--platform linux/amd64,linux/arm64 \
+		--output=type=cacheonly \
+		.
 
-.build-distribution-non-windows:
+.build-distribution-files: build-distribution-non-windows build-distribution-windows
+
+build-distribution-non-windows:
 	$(MAKE) .build-distribution-zip ARCH=amd64 OS=linux SERVICE_FILE_EXT=service
 	$(MAKE) .build-distribution-zip ARCH=arm64 OS=linux SERVICE_FILE_EXT=service
 	$(MAKE) .build-distribution-zip ARCH=arm64 OS=macos SERVICE_FILE_EXT=plist
 	$(MAKE) .build-distribution-packages ARCH=amd64 OS=linux
 	$(MAKE) .build-distribution-packages ARCH=arm64 OS=linux
 
-.build-distribution-windows:
+build-distribution-windows:
 	$(MAKE) .build-distribution-zip ARCH=amd64 OS=windows BIN_EXT=.exe
 	$(MAKE) .build-distribution-zip ARCH=arm64 OS=windows BIN_EXT=.exe
 	$(MAKE) .build-windows-installer ARCH=amd64
@@ -214,9 +223,9 @@ format: .frontend-format .backend-format
 
 test: .backend-prerequisites .backend-test
 
-build-release: .frontend-build .backend-build .build-release-docker-image .build-distribution-files
+build-release: build-frontend build-backend build-release-docker-image .build-distribution-files
 
 build-snapshot:
-	$(MAKE) .frontend-build .backend-build VERSION=0.0.0
+	$(MAKE) build-frontend build-backend VERSION=0.0.0
 	$(MAKE) .build-windows-installers VERSION=0.0.0 NSIS_COMPRESS=zlib
 	$(MAKE) .build-snapshot-docker-image VERSION=$(VERSION)

@@ -28,6 +28,7 @@ func toDomain(model *userModel) user.User {
 			VPNs:         user.AccessLevel(model.VPNsAccessLevel),
 			Caches:       user.AccessLevel(model.CachesAccessLevel),
 			TrafficStats: user.AccessLevel(model.TrafficStatsAccessLevel),
+			RateLimits:   user.AccessLevel(model.RateLimitsAccessLevel),
 		},
 		TOTP: user.TOTP{
 			Secret:        model.TotpSecret,
@@ -67,6 +68,7 @@ func toModel(domain *user.User) userModel {
 		VPNsAccessLevel:         string(domain.Permissions.VPNs),
 		CachesAccessLevel:       string(domain.Permissions.Caches),
 		TrafficStatsAccessLevel: string(domain.Permissions.TrafficStats),
+		RateLimitsAccessLevel:   string(domain.Permissions.RateLimits),
 		TotpSecret:              totpSecret,
 		TotpValidated:           domain.TOTP.Validated,
 		TotpLastUsedCodes:       mapCodesToString(domain.TOTP.LastUsedCodes),

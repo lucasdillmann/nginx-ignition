@@ -12,16 +12,18 @@ import { HostRouteProtocol, HostRouteType } from "../model/HostRequest"
 import { HostFormRoute } from "../model/HostFormValues"
 import CacheResponse from "../../cache/model/CacheResponse"
 import CacheService from "../../cache/CacheService"
+import RateLimitService from "../../ratelimit/RateLimitService"
+import RateLimitResponse from "../../ratelimit/model/RateLimitResponse"
 import HostRouteConditionalConfig from "./HostRouteConditionalConfig"
 import { I18n } from "../../../core/i18n/I18n"
 import MessageKey from "../../../core/i18n/model/MessageKey.generated"
-
-const PROXY_ROUTE_TYPES: HostRouteType[] = [HostRouteType.INTEGRATION, HostRouteType.PROXY]
-const ACCESS_LIST_SUPPORTED_ROUTE_TYPES: HostRouteType[] = [
-    HostRouteType.INTEGRATION,
-    HostRouteType.PROXY,
-    HostRouteType.STATIC_FILES,
-]
+import { isAccessGranted } from "../../../core/components/accesscontrol/IsAccessGranted"
+import { UserAccessLevel } from "../../user/model/UserAccessLevel"
+import {
+    ACCESS_LIST_SUPPORTED_ROUTE_TYPES,
+    PROXY_ROUTE_TYPES,
+    RATE_LIMIT_SUPPORTED_ROUTE_TYPES,
+} from "../model/HostRouteSupport"
 
 const HOST_ROUTE_PROTOCOL_OPTIONS_DATA = [
     {
@@ -57,11 +59,13 @@ export interface HostRouteSettingsProps {
 export default class HostRouteSettingsModal extends React.Component<HostRouteSettingsProps> {
     private readonly accessListService: AccessListService
     private readonly cacheService: CacheService
+    private readonly rateLimitService: RateLimitService
 
     constructor(props: HostRouteSettingsProps) {
         super(props)
         this.accessListService = new AccessListService()
         this.cacheService = new CacheService()
+        this.rateLimitService = new RateLimitService()
     }
 
     private renderAdvancedTab() {
@@ -107,6 +111,14 @@ export default class HostRouteSettingsModal extends React.Component<HostRouteSet
         return this.accessListService.list(pageSize, pageNumber, searchTerms)
     }
 
+    private async fetchRateLimits(
+        pageSize: number,
+        pageNumber: number,
+        searchTerms?: string,
+    ): Promise<PageResponse<RateLimitResponse>> {
+        return this.rateLimitService.list(pageSize, pageNumber, searchTerms, true)
+    }
+
     private fetchCaches(
         pageSize: number,
         pageNumber: number,
@@ -134,8 +146,32 @@ export default class HostRouteSettingsModal extends React.Component<HostRouteSet
                             this.fetchCaches(pageSize, pageNumber, searchTerms)
                         }
                         allowEmpty
+                        disabled={!isAccessGranted(UserAccessLevel.READ_ONLY, permissions => permissions.caches)}
                     />
                 </Form.Item>
+                <HostRouteConditionalConfig route={route} types={RATE_LIMIT_SUPPORTED_ROUTE_TYPES}>
+                    <Form.Item
+                        {...ItemProps}
+                        name={[fieldPath, "rateLimit"]}
+                        validateStatus={validationResult.getStatus(`routes[${index}].rateLimitIds`)}
+                        help={validationResult.getMessage(`routes[${index}].rateLimitIds`)}
+                        label={<I18n id={MessageKey.CommonRateLimitZones} />}
+                        tooltip={<I18n id={MessageKey.FrontendRatelimitPerContextHelp} />}
+                    >
+                        <PaginatedSelect<RateLimitResponse>
+                            itemDescription={item => item?.name}
+                            itemKey={item => item?.id}
+                            pageProvider={(pageSize, pageNumber, searchTerms) =>
+                                this.fetchRateLimits(pageSize, pageNumber, searchTerms)
+                            }
+                            multiple
+                            allowEmpty
+                            disabled={
+                                !isAccessGranted(UserAccessLevel.READ_ONLY, permissions => permissions.rateLimits)
+                            }
+                        />
+                    </Form.Item>
+                </HostRouteConditionalConfig>
                 <HostRouteConditionalConfig route={route} types={ACCESS_LIST_SUPPORTED_ROUTE_TYPES}>
                     <Form.Item
                         {...ItemProps}
@@ -151,6 +187,9 @@ export default class HostRouteSettingsModal extends React.Component<HostRouteSet
                                 this.fetchAccessLists(pageSize, pageNumber, searchTerms)
                             }
                             allowEmpty
+                            disabled={
+                                !isAccessGranted(UserAccessLevel.READ_ONLY, permissions => permissions.accessLists)
+                            }
                         />
                     </Form.Item>
                 </HostRouteConditionalConfig>

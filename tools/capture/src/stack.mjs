@@ -126,7 +126,7 @@ function stopLeftoverStack() {
 export async function startStack() {
     if (!fs.existsSync(path.join(embeddedFrontendDirectory, "index.html"))) {
         throw new Error(
-            `The frontend build is missing at ${embeddedFrontendDirectory}. Run "make .frontend-build" before capturing.`,
+            `The frontend build is missing at ${embeddedFrontendDirectory}. Run "make build-frontend" before capturing.`,
         )
     }
 

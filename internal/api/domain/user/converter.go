@@ -35,6 +35,7 @@ func toDomain(dto *userRequestDTO) *user.SaveRequest {
 			VPNs:         user.AccessLevel(dto.Permissions.VPNs),
 			Caches:       user.AccessLevel(dto.Permissions.Caches),
 			TrafficStats: user.AccessLevel(dto.Permissions.TrafficStats),
+			RateLimits:   user.AccessLevel(dto.Permissions.RateLimits),
 		},
 	}
 }
@@ -80,6 +81,7 @@ func toDTO(domain *user.User) *userResponseDTO {
 			VPNs:         string(domain.Permissions.VPNs),
 			Caches:       string(domain.Permissions.Caches),
 			TrafficStats: string(domain.Permissions.TrafficStats),
+			RateLimits:   string(domain.Permissions.RateLimits),
 		},
 	}
 }

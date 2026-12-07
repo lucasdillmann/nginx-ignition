@@ -12,20 +12,37 @@ import HostRequest, {
     HostRouteIntegration,
     HostRouteProtocol,
     HostRouteStaticResponse,
-    HostRouteType,
     HostVpn,
 } from "./model/HostRequest"
+import {
+    supportsAccessList,
+    supportsIntegration,
+    supportsRateLimit,
+    supportsRedirectCode,
+    supportsSourceCode,
+    supportsStaticResponse,
+    supportsTargetUri,
+} from "./model/HostRouteSupport"
 import CertificateService from "../certificate/CertificateService"
 import IntegrationService from "../integration/IntegrationService"
 import AccessListService from "../accesslist/AccessListService"
 import VpnService from "../vpn/VpnService"
 import CacheService from "../cache/CacheService"
+import RateLimitService from "../ratelimit/RateLimitService"
+import RateLimitResponse from "../ratelimit/model/RateLimitResponse"
+import AccessListResponse from "../accesslist/model/AccessListResponse"
+import CacheResponse from "../cache/model/CacheResponse"
+import IntegrationResponse from "../integration/model/IntegrationResponse"
+import IntegrationOptionResponse from "../integration/model/IntegrationOptionResponse"
+import { CertificateResponse } from "../certificate/model/CertificateResponse"
+import VpnResponse from "../vpn/model/VpnResponse"
 
 class HostConverter {
     private readonly certificateService: CertificateService
     private readonly integrationService: IntegrationService
     private readonly accessListService: AccessListService
     private readonly cacheService: CacheService
+    private readonly rateLimitService: RateLimitService
     private readonly vpnService: VpnService
 
     constructor() {
@@ -33,11 +50,29 @@ class HostConverter {
         this.integrationService = new IntegrationService()
         this.accessListService = new AccessListService()
         this.cacheService = new CacheService()
+        this.rateLimitService = new RateLimitService()
         this.vpnService = new VpnService()
     }
 
     private notNull(value?: any) {
         return value !== undefined && value !== null
+    }
+
+    private async resolveReference<T>(
+        id: string | undefined,
+        fetch: (id: string) => Promise<T | undefined>,
+        fallback: (id: string) => T,
+    ): Promise<T | undefined> {
+        if (!this.notNull(id)) return undefined
+        try {
+            return await fetch(id!!)
+        } catch {
+            return fallback(id!!)
+        }
+    }
+
+    private referenceFallback<T>(id: string, extra?: object): T {
+        return { id, name: id, ...extra } as unknown as T
     }
 
     private staticResponseToFormValues(response: HostRouteStaticResponse): HostFormStaticResponse {
@@ -71,24 +106,43 @@ class HostConverter {
         }
     }
 
+    private integrationFallback(data: HostRouteIntegration): HostFormRouteIntegration {
+        return {
+            useHttps: data.useHttps,
+            integration: this.referenceFallback<IntegrationResponse>(data.integrationId),
+            option: this.referenceFallback<IntegrationOptionResponse>(data.optionId),
+        }
+    }
+
     private async routeToFormValues(route: HostRoute): Promise<HostFormRoute> {
-        const accessListPromise = this.notNull(route.accessListId)
-            ? this.accessListService.getById(route.accessListId!!)
-            : Promise.resolve(undefined)
-        const cachePromise = this.notNull(route.cacheId)
-            ? this.cacheService.getById(route.cacheId!!)
-            : Promise.resolve(undefined)
+        const accessListPromise = this.resolveReference(
+            route.accessListId,
+            id => this.accessListService.getById(id),
+            id => this.referenceFallback<AccessListResponse>(id),
+        )
+        const cachePromise = this.resolveReference(
+            route.cacheId,
+            id => this.cacheService.getById(id),
+            id => this.referenceFallback<CacheResponse>(id),
+        )
+        const rateLimitPromise = this.rateLimitsToFormValues(route.rateLimitIds)
         const integrationPromise =
-            this.notNull(route.integration) && route.type === HostRouteType.INTEGRATION
-                ? this.integrationToFormValues(route.integration!!)
+            this.notNull(route.integration) && supportsIntegration(route.type)
+                ? this.integrationToFormValues(route.integration!!).catch(() =>
+                      this.integrationFallback(route.integration!!),
+                  )
                 : Promise.resolve(undefined)
 
-        const response = this.notNull(route.response) ? this.staticResponseToFormValues(route.response!!) : undefined
+        const response =
+            this.notNull(route.response) && supportsStaticResponse(route.type)
+                ? this.staticResponseToFormValues(route.response!!)
+                : undefined
 
-        const [accessList, cache, integration] = await Promise.all([
+        const [accessList, cache, integration, rateLimit] = await Promise.all([
             accessListPromise,
             cachePromise,
             integrationPromise,
+            rateLimitPromise,
         ])
         return {
             ...route,
@@ -96,13 +150,31 @@ class HostConverter {
             integration,
             accessList,
             cache,
+            rateLimit,
         }
     }
 
+    private async rateLimitsToFormValues(rateLimitIds?: string[]): Promise<RateLimitResponse[]> {
+        if (!rateLimitIds || rateLimitIds.length === 0) return []
+
+        const rateLimits = await Promise.all(
+            rateLimitIds.map(id =>
+                this.resolveReference(
+                    id,
+                    rateLimitId => this.rateLimitService.getById(rateLimitId),
+                    rateLimitId => this.referenceFallback<RateLimitResponse>(rateLimitId),
+                ),
+            ),
+        )
+        return rateLimits.filter((entry): entry is RateLimitResponse => this.notNull(entry))
+    }
+
     private async bindingToFormValues(binding: HostBinding): Promise<HostFormBinding> {
-        const certificate = this.notNull(binding.certificateId)
-            ? await this.certificateService.getById(binding.certificateId!!)
-            : undefined
+        const certificate = await this.resolveReference(
+            binding.certificateId,
+            id => this.certificateService.getById(id),
+            id => this.referenceFallback<CertificateResponse>(id, { commonNames: [id], domainNames: [id] }),
+        )
 
         return {
             ...binding,
@@ -115,14 +187,20 @@ class HostConverter {
             return undefined
         }
 
-        const vpn = await this.vpnService.getById(data.vpnId)
+        const vpn = await this.resolveReference(
+            data.vpnId,
+            id => this.vpnService.getById(id),
+            id => this.referenceFallback<VpnResponse>(id),
+        )
         if (!this.notNull(vpn)) {
             return undefined
         }
 
-        const certificate = this.notNull(data.certificateId)
-            ? await this.certificateService.getById(data.certificateId!!)
-            : undefined
+        const certificate = await this.resolveReference(
+            data.certificateId,
+            id => this.certificateService.getById(id),
+            id => this.referenceFallback<CertificateResponse>(id, { commonNames: [id], domainNames: [id] }),
+        )
 
         return {
             ...data,
@@ -179,30 +257,22 @@ class HostConverter {
             protocol,
         } = route
         const response =
-            type === HostRouteType.STATIC_RESPONSE && this.notNull(route.response)
+            supportsStaticResponse(type) && this.notNull(route.response)
                 ? this.formValuesToStaticResponse(route.response!!)
                 : undefined
         const formIntegration = route.integration
         const integration =
-            type === HostRouteType.INTEGRATION &&
+            supportsIntegration(type) &&
             this.notNull(formIntegration) &&
             this.notNull(formIntegration!.integration) &&
             this.notNull(formIntegration!.option)
                 ? this.formValuesToIntegration(formIntegration!)
                 : undefined
-        const targetUriForType =
-            type === HostRouteType.INTEGRATION ||
-            type === HostRouteType.PROXY ||
-            type === HostRouteType.REDIRECT ||
-            type === HostRouteType.STATIC_FILES
-                ? targetUri
-                : undefined
-        const sourceCodeForType = type === HostRouteType.EXECUTE_CODE ? sourceCode : undefined
-        const redirectCodeForType = type === HostRouteType.REDIRECT ? redirectCode : undefined
-        const accessListIdForType =
-            type === HostRouteType.INTEGRATION || type === HostRouteType.PROXY || type === HostRouteType.STATIC_FILES
-                ? accessList?.id
-                : undefined
+        const targetUriForType = supportsTargetUri(type) ? targetUri : undefined
+        const sourceCodeForType = supportsSourceCode(type) ? sourceCode : undefined
+        const redirectCodeForType = supportsRedirectCode(type) ? redirectCode : undefined
+        const accessListIdForType = supportsAccessList(type) ? accessList?.id : undefined
+        const rateLimitIdsForType = supportsRateLimit(type) ? (route.rateLimit?.map(item => item.id) ?? []) : []
 
         return {
             priority,
@@ -218,6 +288,7 @@ class HostConverter {
             sourceCode: sourceCodeForType,
             accessListId: accessListIdForType,
             cacheId: cache?.id,
+            rateLimitIds: rateLimitIdsForType,
         }
     }
 
@@ -248,22 +319,39 @@ class HostConverter {
     }
 
     async responseToFormValues(response: HostResponse): Promise<HostFormValues> {
-        const { enabled, domainNames, featureSet, defaultServer, useGlobalBindings, accessListId, cacheId } = response
+        const {
+            enabled,
+            domainNames,
+            featureSet,
+            defaultServer,
+            useGlobalBindings,
+            accessListId,
+            cacheId,
+            rateLimitIds,
+        } = response
 
         const routes = response.routes.map(route => this.routeToFormValues(route))
         const responseBindings = response.bindings ?? []
         const bindingsPromise = Promise.all(responseBindings.map(binding => this.bindingToFormValues(binding)))
         const vpnsPromise = Promise.all(response.vpns.map(vpn => this.vpnToFormValues(vpn)))
-        const accessListPromise = this.notNull(accessListId)
-            ? this.accessListService.getById(accessListId!!)
-            : Promise.resolve(undefined)
-        const cachePromise = this.notNull(cacheId) ? this.cacheService.getById(cacheId!!) : Promise.resolve(undefined)
+        const accessListPromise = this.resolveReference(
+            accessListId,
+            id => this.accessListService.getById(id),
+            id => this.referenceFallback<AccessListResponse>(id),
+        )
+        const cachePromise = this.resolveReference(
+            cacheId,
+            id => this.cacheService.getById(id),
+            id => this.referenceFallback<CacheResponse>(id),
+        )
+        const rateLimitPromise = this.rateLimitsToFormValues(rateLimitIds)
 
-        const [bindings, vpnsResolved, accessList, cache] = await Promise.all([
+        const [bindings, vpnsResolved, accessList, cache, rateLimit] = await Promise.all([
             bindingsPromise,
             vpnsPromise,
             accessListPromise,
             cachePromise,
+            rateLimitPromise,
         ])
         const vpns = vpnsResolved.filter((entry): entry is HostFormVpn => this.notNull(entry))
 
@@ -276,13 +364,15 @@ class HostConverter {
             useGlobalBindings,
             accessList,
             cache,
+            rateLimit,
             domainNames: domainNames ?? [""],
             routes: await Promise.all(routes),
         }
     }
 
     formValuesToRequest(formValues: HostFormValues): HostRequest {
-        const { enabled, domainNames, featureSet, defaultServer, useGlobalBindings, accessList, cache } = formValues
+        const { enabled, domainNames, featureSet, defaultServer, useGlobalBindings, accessList, cache, rateLimit } =
+            formValues
 
         const routes = formValues.routes.map(route => this.formValuesToRoute(route))
         const bindings = useGlobalBindings ? [] : formValues.bindings.map(binding => this.formValuesToBinding(binding))
@@ -298,6 +388,7 @@ class HostConverter {
             vpns,
             accessListId: accessList?.id,
             cacheId: cache?.id,
+            rateLimitIds: rateLimit?.map(item => item.id) ?? [],
             domainNames: defaultServer ? [] : domainNames,
         }
     }

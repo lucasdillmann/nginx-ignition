@@ -6,6 +6,7 @@ import (
 
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/cache"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/host"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/ratelimit"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/settings"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/stream"
 )
@@ -34,6 +35,7 @@ type Context struct {
 	Hosts             []host.Host
 	Streams           []stream.Stream
 	Caches            []cache.Cache
+	RateLimits        []ratelimit.RateLimit
 	GeoIPAvailable    bool
 }
 

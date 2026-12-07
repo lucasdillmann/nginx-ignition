@@ -90,6 +90,7 @@ type Permissions struct {
 	VPNs         AccessLevel
 	Caches       AccessLevel
 	TrafficStats AccessLevel
+	RateLimits   AccessLevel
 }
 
 type AuthenticationOutcome string

@@ -2,6 +2,7 @@ package host
 
 import (
 	"encoding/json"
+	"sort"
 
 	"github.com/google/uuid"
 
@@ -76,6 +77,7 @@ func toDomain(model *hostModel) (*host.Host, error) {
 			RedirectCode: route.RedirectCode,
 			AccessListID: route.AccessListID,
 			CacheID:      route.CacheID,
+			RateLimitIDs: hostRouteRateLimitIDs(route.RateLimits),
 			Protocol:     toRouteProtocol(route.Protocol),
 			Settings: host.RouteSettings{
 				IncludeForwardHeaders:   route.IncludeForwardHeaders,
@@ -109,6 +111,7 @@ func toDomain(model *hostModel) (*host.Host, error) {
 		},
 		AccessListID: model.AccessListID,
 		CacheID:      model.CacheID,
+		RateLimitIDs: hostRateLimitIDs(model.RateLimits),
 	}, nil
 }
 
@@ -197,6 +200,7 @@ func toModel(domain *host.Host) (*hostModel, error) {
 			CodeContents:            codeContents,
 			CodeMainFunction:        codeMainFunction,
 			Enabled:                 route.Enabled,
+			RateLimits:              toRouteRateLimitModels(route.RateLimitIDs),
 		}
 	}
 
@@ -212,6 +216,7 @@ func toModel(domain *host.Host) (*hostModel, error) {
 		UseGlobalBindings:   domain.UseGlobalBindings,
 		AccessListID:        domain.AccessListID,
 		CacheID:             domain.CacheID,
+		RateLimits:          toHostRateLimitModels(domain.RateLimitIDs),
 		Bindings:            bindings,
 		Routes:              routes,
 		VPNs:                vpns,
@@ -246,6 +251,52 @@ func toRouteProtocol(value string) host.RouteProtocol {
 	}
 
 	return host.RouteProtocol(value)
+}
+
+func toHostRateLimitModels(ids []uuid.UUID) []hostRateLimitModel {
+	items := make([]hostRateLimitModel, len(ids))
+	for index, id := range ids {
+		items[index] = hostRateLimitModel{RateLimitID: id, SortOrder: index}
+	}
+
+	return items
+}
+
+func toRouteRateLimitModels(ids []uuid.UUID) []hostRouteRateLimitModel {
+	items := make([]hostRouteRateLimitModel, len(ids))
+	for index, id := range ids {
+		items[index] = hostRouteRateLimitModel{RateLimitID: id, SortOrder: index}
+	}
+
+	return items
+}
+
+func hostRateLimitIDs(items []hostRateLimitModel) []uuid.UUID {
+	sorted := append([]hostRateLimitModel(nil), items...)
+	sort.Slice(sorted, func(i, j int) bool {
+		return sorted[i].SortOrder < sorted[j].SortOrder
+	})
+
+	ids := make([]uuid.UUID, len(sorted))
+	for index, item := range sorted {
+		ids[index] = item.RateLimitID
+	}
+
+	return ids
+}
+
+func hostRouteRateLimitIDs(items []hostRouteRateLimitModel) []uuid.UUID {
+	sorted := append([]hostRouteRateLimitModel(nil), items...)
+	sort.Slice(sorted, func(i, j int) bool {
+		return sorted[i].SortOrder < sorted[j].SortOrder
+	})
+
+	ids := make([]uuid.UUID, len(sorted))
+	for index, item := range sorted {
+		ids[index] = item.RateLimitID
+	}
+
+	return ids
 }
 
 func toRouteProtocolValue(value host.RouteProtocol) string {

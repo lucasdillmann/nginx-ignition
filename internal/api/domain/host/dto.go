@@ -14,6 +14,7 @@ type hostRequestDTO struct {
 	FeatureSet        *featureSetDTO `json:"featureSet"`
 	AccessListID      *uuid.UUID     `json:"accessListId"`
 	CacheID           *uuid.UUID     `json:"cacheId"`
+	RateLimitIDs      []uuid.UUID    `json:"rateLimitIds"`
 	DomainNames       []string       `json:"domainNames"`
 	Routes            []routeDTO     `json:"routes"`
 	Bindings          []bindingDTO   `json:"bindings"`
@@ -21,19 +22,20 @@ type hostRequestDTO struct {
 }
 
 type routeDTO struct {
-	Priority     *int                  `json:"priority"`
-	Enabled      *bool                 `json:"enabled"`
+	RedirectCode *int                  `json:"redirectCode"`
+	SourceCode   *routeSourceCodeDTO   `json:"sourceCode"`
 	Type         *host.RouteType       `json:"type"`
 	SourcePath   *string               `json:"sourcePath"`
 	Settings     *routeSettingsDTO     `json:"settings"`
 	TargetURI    *string               `json:"targetUri"`
-	RedirectCode *int                  `json:"redirectCode"`
-	Response     *staticResponseDTO    `json:"response"`
 	Integration  *integrationConfigDTO `json:"integration"`
+	Priority     *int                  `json:"priority"`
+	Enabled      *bool                 `json:"enabled"`
 	AccessListID *uuid.UUID            `json:"accessListId"`
 	CacheID      *uuid.UUID            `json:"cacheId"`
-	SourceCode   *routeSourceCodeDTO   `json:"sourceCode"`
 	Protocol     *host.RouteProtocol   `json:"protocol"`
+	Response     *staticResponseDTO    `json:"response"`
+	RateLimitIDs []uuid.UUID           `json:"rateLimitIds"`
 }
 
 type routeSourceCodeDTO struct {
@@ -94,6 +96,7 @@ type hostResponseDTO struct {
 	FeatureSet        *featureSetDTO `json:"featureSet"`
 	AccessListID      *uuid.UUID     `json:"accessListId"`
 	CacheID           *uuid.UUID     `json:"cacheId"`
+	RateLimitIDs      []uuid.UUID    `json:"rateLimitIds"`
 	DomainNames       []string       `json:"domainNames"`
 	Routes            []routeDTO     `json:"routes"`
 	Bindings          []bindingDTO   `json:"bindings,omitempty"`
