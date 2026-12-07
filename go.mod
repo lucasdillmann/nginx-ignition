@@ -6,17 +6,17 @@ exclude github.com/ugorji/go v1.1.4
 
 replace (
 	github.com/cloudflare/circl => codeberg.org/cunicu/circl v0.0.0-20230801113412-fec58fc7b5f6
-	github.com/dexidp/dex => github.com/netbirdio/dex v0.244.1-0.20260716205454-a163de3129e5
-	github.com/dexidp/dex/api/v2 => github.com/netbirdio/dex/api/v2 v2.0.0-20260512110716-8d70ad8647c1
+	github.com/dexidp/dex => github.com/netbirdio/dex v0.244.1-0.20261021152327-0319b501f1a6
+	github.com/dexidp/dex/api/v2 => github.com/netbirdio/dex/api/v2 v2.0.0-20261021152327-0319b501f1a6
 	github.com/getlantern/systray => github.com/netbirdio/systray v0.0.0-20231030152038-ef1ed2a27949
 	github.com/kardianos/service => github.com/netbirdio/service v0.0.0-20240911161631-f62744f42502
 	github.com/libp2p/go-nat => github.com/libp2p/go-nat v0.2.0
-	github.com/mailru/easyjson => github.com/netbirdio/easyjson v0.9.0
-	github.com/pion/dtls/v3 => github.com/pion/dtls/v3 v3.1.8
-	github.com/pion/ice/v4 => github.com/netbirdio/ice/v4 v4.0.0-20250908184934-6202be846b51
-	github.com/pion/mdns/v2 => github.com/pion/mdns/v2 v2.1.0
+	github.com/mailru/easyjson => github.com/netbirdio/easyjson v0.9.2
+	github.com/pion/dtls/v3 => github.com/pion/dtls/v3 v3.1.16
+	github.com/pion/ice/v4 => github.com/netbirdio/ice/v4 v4.0.0-20261021152109-d0e5dfacb548
+	github.com/pion/mdns/v2 => github.com/pion/mdns/v2 v2.2.2
 	github.com/pion/stun/v3 => github.com/pion/stun/v3 v3.1.0
-	github.com/pion/transport/v4 => github.com/pion/transport/v4 v4.1.0
+	github.com/pion/transport/v4 => github.com/pion/transport/v4 v4.1.3
 	github.com/pion/turn/v4 => github.com/pion/turn/v4 v4.1.1
 	golang.zx2c4.com/wireguard => github.com/netbirdio/wireguard-go v0.0.0-20261008122457-d2b1ce9bfee9
 	gvisor.dev/gvisor => gvisor.dev/gvisor v0.0.0-20260915211658-a6f909f08a72
@@ -100,7 +100,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/sts v1.54.0 // indirect
 	github.com/aws/smithy-go v1.28.13 // indirect
 	github.com/aziontech/azionapi-go-sdk v0.148.0 // indirect
-	github.com/baidubce/bce-sdk-go v0.9.279 // indirect
+	github.com/baidubce/bce-sdk-go v0.9.280 // indirect
 	github.com/benbjohnson/clock v1.3.5 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/bodgit/gssapi v0.0.4 // indirect
@@ -275,7 +275,7 @@ require (
 	github.com/pion/stun/v3 v3.1.7 // indirect
 	github.com/pion/transport/v2 v2.2.10 // indirect
 	github.com/pion/transport/v3 v3.1.1 // indirect
-	github.com/pion/transport/v4 v4.1.3 // indirect
+	github.com/pion/transport/v5 v5.0.0 // indirect
 	github.com/pion/turn/v3 v3.0.3 // indirect
 	github.com/pion/turn/v4 v4.1.4 // indirect
 	github.com/pires/go-proxyproto v0.16.0 // indirect
@@ -317,7 +317,7 @@ require (
 	github.com/tailscale/peercred v0.0.0-20250107143737-35a0c7bd7edc // indirect
 	github.com/tailscale/web-client-prebuilt v0.0.0-20260917222731-e0ed2d0d0fea // indirect
 	github.com/tailscale/wireguard-go v0.0.0-20261204003109-5d2f71d36889 // indirect
-	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.227 // indirect
+	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.228 // indirect
 	github.com/things-go/go-socks5 v0.1.4 // indirect
 	github.com/ti-mo/conntrack v0.6.0 // indirect
 	github.com/ti-mo/netfilter v0.5.3 // indirect
@@ -348,7 +348,7 @@ require (
 	github.com/zeebo/blake3 v0.2.4 // indirect
 	go.mongodb.org/mongo-driver/v2 v2.10.1 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.2 // indirect
-	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.72.0 // indirect
+	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.73.0 // indirect
 	go.opentelemetry.io/otel v1.48.0 // indirect
 	go.opentelemetry.io/otel/log v1.48.0 // indirect
 	go.opentelemetry.io/otel/metric v1.48.0 // indirect
@@ -361,7 +361,7 @@ require (
 	go4.org/netipx v0.0.0-20260823151212-3075585bcbeb // indirect
 	golang.org/x/arch v0.33.0 // indirect
 	golang.org/x/crypto v0.60.0 // indirect
-	golang.org/x/exp v0.0.0-20261204235906-32bfc6760be1 // indirect
+	golang.org/x/exp v0.0.0-20261206190424-7640f1e0f9bf // indirect
 	golang.org/x/net v0.63.0 // indirect
 	golang.org/x/oauth2 v0.38.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
@@ -380,7 +380,7 @@ require (
 	gopkg.in/ns1/ns1-go.v2 v2.18.0 // indirect
 	gopkg.in/yaml.v2 v2.4.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
-	gvisor.dev/gvisor v0.0.0-20261205070347-24d414c719b4 // indirect
+	gvisor.dev/gvisor v0.0.0-20261206180642-4db828fa167b // indirect
 	howett.net/plist v1.0.2-0.20250314012144-ee69052608d9 // indirect
 	modernc.org/libc v1.83.0 // indirect
 	modernc.org/mathutil v1.7.1 // indirect

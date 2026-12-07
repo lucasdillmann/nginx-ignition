@@ -172,7 +172,11 @@ export default class CertificateDetailsPage extends React.Component<unknown, Cer
                 <h2 className="certificate-details-section-name">
                     <I18n id={MessageKey.CommonGeneral} />
                 </h2>
-                <ProDescriptions {...DescriptionLayout.Defaults} dataSource={certificate}>
+                <ProDescriptions
+                    {...DescriptionLayout.Defaults}
+                    rootClassName="certificate-details-descriptions"
+                    dataSource={certificate}
+                >
                     <ProDescriptions.Item title={<I18n id={MessageKey.CommonProvider} />}>
                         {provider?.name}
                     </ProDescriptions.Item>
@@ -189,7 +193,11 @@ export default class CertificateDetailsPage extends React.Component<unknown, Cer
                 <h2 className="certificate-details-section-name">
                     <I18n id={MessageKey.FrontendCertificateDetailsSectionValidity} />
                 </h2>
-                <ProDescriptions {...DescriptionLayout.Defaults} dataSource={certificate}>
+                <ProDescriptions
+                    {...DescriptionLayout.Defaults}
+                    rootClassName="certificate-details-descriptions"
+                    dataSource={certificate}
+                >
                     <ProDescriptions.Item
                         title={<I18n id={MessageKey.FrontendCertificateDetailsIssuedAt} />}
                         dataIndex="issuedAt"
@@ -203,14 +211,14 @@ export default class CertificateDetailsPage extends React.Component<unknown, Cer
                         fieldProps={{ format: dateTimeFormat }}
                     />
                     <ProDescriptions.Item
-                        title={<I18n id={MessageKey.FrontendCertificateDetailsValidUntil} />}
-                        dataIndex="validUntil"
+                        title={<I18n id={MessageKey.FrontendCertificateDetailsRenewRecommendedAfter} />}
+                        dataIndex="renewAfter"
                         valueType="dateTime"
                         fieldProps={{ format: dateTimeFormat }}
                     />
                     <ProDescriptions.Item
-                        title={<I18n id={MessageKey.FrontendCertificateDetailsRenewRecommendedAfter} />}
-                        dataIndex="renewAfter"
+                        title={<I18n id={MessageKey.FrontendCertificateDetailsValidUntil} />}
+                        dataIndex="validUntil"
                         valueType="dateTime"
                         fieldProps={{ format: dateTimeFormat }}
                     />
@@ -220,7 +228,11 @@ export default class CertificateDetailsPage extends React.Component<unknown, Cer
                     <h2 className="certificate-details-section-name">
                         <I18n id={MessageKey.FrontendCertificateDetailsParams} />
                     </h2>
-                    <ProDescriptions {...DescriptionLayout.Defaults} dataSource={certificate}>
+                    <ProDescriptions
+                        {...DescriptionLayout.Defaults}
+                        rootClassName="certificate-details-descriptions"
+                        dataSource={certificate}
+                    >
                         {this.renderDynamicFields()}
                     </ProDescriptions>
                 </If>

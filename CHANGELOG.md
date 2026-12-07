@@ -15,6 +15,7 @@
     warnings when downloading and running nginx ignition.
   - Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
     [SignPath Foundation](https://signpath.org).
+- Other minor fixes and improvements
 
 ## 2.52.0
 

@@ -7,3 +7,8 @@
 .certificate-details-section-name:first-of-type {
     margin-top: 0;
 }
+
+.certificate-details-descriptions .ant-descriptions-view > table {
+    table-layout: fixed;
+    width: 100%;
+}
