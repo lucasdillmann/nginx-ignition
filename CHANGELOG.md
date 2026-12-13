@@ -3,6 +3,10 @@
 ## 2.53.0
 
 - Upgrade of the nginx version from 1.31.10 to 1.31.11 (mainline) on the official Docker image
+- Added support for 23 new DNS providers for Let's Encrypt certificates: Cloud.ru Evolution, Com Laude,
+  Contabo, Domain Chief, Domain.MR, DonDominio/MrDomain, EdgeCDN-X, G-Hosting, G-Hosting Serbia, Gyro,
+  Muumuu Domain, NameOcean, Nanelo, NodeRings, Noris Network, Regnames, Regtons, Shellrent v3, Site.eu,
+  Station, Subreg, TLDS.Africa and Total Uptime
 - New rate limits section to create reusable zones and apply one or more per host and/or per route
   - Each zone has a name, on/off switch, dry run mode, no delay, log level, tracking mode, rate (per second
     or per minute, default 10/s), burst size, memory size and rejection status (default 429 - too many requests)
