@@ -39,11 +39,14 @@ import (
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/cloudns"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/cloudpress"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/cloudru"
+	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/cloudruevolution"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/com35"
+	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/comlaude"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/connbyte"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/conohav2"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/conohav3"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/constellix"
+	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/contabo"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/corenetworks"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/cpanel"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/curanet"
@@ -66,7 +69,10 @@ import (
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/dnsmint"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/dnsservices"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/dode"
+	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/domainchief"
+	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/domainmr"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/domeneshop"
+	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/dondominio"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/dreamhost"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/duckdns"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/dyn"
@@ -74,6 +80,7 @@ import (
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/dyndnsfree"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/dynu"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/easydns"
+	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/edgecdnx"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/edgecenter"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/edgedns"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/edgeone"
@@ -93,12 +100,15 @@ import (
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/gcore"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/gcp"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/gehirn"
+	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/ghostingcz"
+	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/ghostingrs"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/gigahostno"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/glesys"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/gname"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/godaddy"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/godaddyv3"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/gravity"
+	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/gyro"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/hetzner"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/hostingde"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/hostinger"
@@ -139,14 +149,17 @@ import (
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/metaregistrar"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/mijnhost"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/mittwald"
+	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/muumuu"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/myaddr"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/mydnsjp"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/myra"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/mythicbeasts"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/namecheap"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/namedotcom"
+	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/nameocean"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/namesilo"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/namesurfer"
+	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/nanelo"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/nearlyfreespeech"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/nederhost"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/neodigit"
@@ -159,8 +172,10 @@ import (
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/nicru"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/nifcloud"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/njalla"
+	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/noderings"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/nodion"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/nordname"
+	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/norisnetwork"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/ns1"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/octenium"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/omglol"
@@ -182,7 +197,9 @@ import (
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/rainyun"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/rcodezero"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/regfish"
+	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/regnames"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/regru"
+	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/regtons"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/rfc2136"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/rimuhosting"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/safedns"
@@ -195,15 +212,21 @@ import (
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/selfhostdev2"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/servercow"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/shellrent"
+	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/shellrentv3"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/simply"
+	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/siteeu"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/sonic"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/spaceship"
+	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/stationcz"
+	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/subreg"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/syse"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/technitium"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/tele3"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/tencentcloud"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/timewebcloud"
+	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/tldsafrica"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/todaynic"
+	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/totaluptime"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/transip"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/ucloud"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/domain/letsencrypt/dns/ultradns"
@@ -268,11 +291,14 @@ var providers = []dns.Provider{
 	&cloudns.Provider{},
 	&cloudpress.Provider{},
 	&cloudru.Provider{},
+	&cloudruevolution.Provider{},
 	&com35.Provider{},
+	&comlaude.Provider{},
 	&conohav2.Provider{},
 	&conohav3.Provider{},
 	&connbyte.Provider{},
 	&constellix.Provider{},
+	&contabo.Provider{},
 	&corenetworks.Provider{},
 	&cpanel.Provider{},
 	&curanet.Provider{},
@@ -295,7 +321,10 @@ var providers = []dns.Provider{
 	&dnscale.Provider{},
 	&dnsservices.Provider{},
 	&dode.Provider{},
+	&domainchief.Provider{},
+	&domainmr.Provider{},
 	&domeneshop.Provider{},
+	&dondominio.Provider{},
 	&dreamhost.Provider{},
 	&duckdns.Provider{},
 	&dyn.Provider{},
@@ -303,6 +332,7 @@ var providers = []dns.Provider{
 	&dyndnsfree.Provider{},
 	&dynu.Provider{},
 	&easydns.Provider{},
+	&edgecdnx.Provider{},
 	&edgecenter.Provider{},
 	&edgedns.Provider{},
 	&edgeone.Provider{},
@@ -322,12 +352,15 @@ var providers = []dns.Provider{
 	&gcore.Provider{},
 	&gcp.Provider{},
 	&gehirn.Provider{},
+	&ghostingcz.Provider{},
+	&ghostingrs.Provider{},
 	&gigahostno.Provider{},
 	&glesys.Provider{},
 	&gname.Provider{},
 	&godaddy.Provider{},
 	&godaddyv3.Provider{},
 	&gravity.Provider{},
+	&gyro.Provider{},
 	&hetzner.Provider{},
 	&hostingde.Provider{},
 	&hostinger.Provider{},
@@ -368,14 +401,17 @@ var providers = []dns.Provider{
 	&metaregistrar.Provider{},
 	&mijnhost.Provider{},
 	&mittwald.Provider{},
+	&muumuu.Provider{},
 	&myaddr.Provider{},
 	&mydnsjp.Provider{},
 	&myra.Provider{},
 	&mythicbeasts.Provider{},
 	&namecheap.Provider{},
 	&namedotcom.Provider{},
+	&nameocean.Provider{},
 	&namesilo.Provider{},
 	&namesurfer.Provider{},
+	&nanelo.Provider{},
 	&nearlyfreespeech.Provider{},
 	&nederhost.Provider{},
 	&neodigit.Provider{},
@@ -388,8 +424,10 @@ var providers = []dns.Provider{
 	&nicru.Provider{},
 	&nifcloud.Provider{},
 	&njalla.Provider{},
+	&noderings.Provider{},
 	&nodion.Provider{},
 	&nordname.Provider{},
+	&norisnetwork.Provider{},
 	&ns1.Provider{},
 	&octenium.Provider{},
 	&omglol.Provider{},
@@ -411,7 +449,9 @@ var providers = []dns.Provider{
 	&rainyun.Provider{},
 	&rcodezero.Provider{},
 	&regfish.Provider{},
+	&regnames.Provider{},
 	&regru.Provider{},
+	&regtons.Provider{},
 	&rfc2136.Provider{},
 	&rimuhosting.Provider{},
 	&safedns.Provider{},
@@ -424,15 +464,21 @@ var providers = []dns.Provider{
 	&selfhostdev2.Provider{},
 	&servercow.Provider{},
 	&shellrent.Provider{},
+	&shellrentv3.Provider{},
 	&simply.Provider{},
+	&siteeu.Provider{},
 	&sonic.Provider{},
 	&spaceship.Provider{},
+	&stationcz.Provider{},
+	&subreg.Provider{},
 	&syse.Provider{},
 	&technitium.Provider{},
 	&tele3.Provider{},
 	&tencentcloud.Provider{},
 	&timewebcloud.Provider{},
+	&tldsafrica.Provider{},
 	&todaynic.Provider{},
+	&totaluptime.Provider{},
 	&transip.Provider{},
 	&ucloud.Provider{},
 	&ultradns.Provider{},
