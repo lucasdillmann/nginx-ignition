@@ -2,7 +2,6 @@ package regtons
 
 import (
 	"context"
-	"strings"
 
 	"github.com/go-acme/lego/v5/challenge"
 	"github.com/go-acme/lego/v5/providers/dns/regtons"
@@ -70,9 +69,9 @@ func (p *Provider) ChallengeProvider(
 	}
 
 	cfg := regtons.NewDefaultConfig()
-	cfg.Token = strings.TrimSpace(token)
-	cfg.Login = strings.TrimSpace(login)
-	cfg.Password = strings.TrimSpace(password)
+	cfg.Token = token
+	cfg.Login = login
+	cfg.Password = password
 	cfg.TTL = dns.TTL
 	cfg.PropagationTimeout = dns.PropagationTimeout
 	cfg.PollingInterval = dns.PollingInterval
@@ -81,9 +80,9 @@ func (p *Provider) ChallengeProvider(
 }
 
 func validateCredentials(ctx context.Context, token, login, password string) error {
-	hasToken := strings.TrimSpace(token) != ""
-	hasLogin := strings.TrimSpace(login) != ""
-	hasPassword := strings.TrimSpace(password) != ""
+	hasToken := token != ""
+	hasLogin := login != ""
+	hasPassword := password != ""
 
 	if hasToken && (hasLogin || hasPassword) {
 		return coreerror.New(
