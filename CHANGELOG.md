@@ -2,19 +2,12 @@
 
 ## 2.53.0
 
+- Upgrade of the nginx version from 1.31.10 to 1.31.11 (mainline) on the official Docker image
 - New rate limits section to create reusable zones and apply one or more per host and/or per route
   - Each zone has a name, on/off switch, dry run mode, no delay, log level, tracking mode, rate (per second
     or per minute, default 10/s), burst size, memory size and rejection status (default 429 - too many requests)
 - Host form now handles referenced resources the user cannot read (such as an access list, cache, rate limit,
   certificate, VPN or integration) more gracefully, keeping the existing reference instead of blocking the page
-- Windows binaries and installers are now Authenticode-signed
-  - The application executable (`nginx-ignition.exe`) for amd64 and arm64 is signed, including the copy shipped inside
-    the Windows ZIP archives and the installers.
-  - Both Windows installers (amd64 and arm64) are signed as well.
-  - Signing lets Windows verify the publisher and integrity of the files, reducing SmartScreen and "unknown publisher"
-    warnings when downloading and running nginx ignition.
-  - Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
-    [SignPath Foundation](https://signpath.org).
 - Other minor fixes and improvements
 
 ## 2.52.0
