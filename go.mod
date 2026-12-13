@@ -18,6 +18,7 @@ replace (
 	github.com/pion/stun/v3 => github.com/pion/stun/v3 v3.1.0
 	github.com/pion/transport/v4 => github.com/pion/transport/v4 v4.1.3
 	github.com/pion/turn/v4 => github.com/pion/turn/v4 v4.1.1
+	golang.org/x/crypto => golang.org/x/crypto v0.59.0
 	golang.zx2c4.com/wireguard => github.com/netbirdio/wireguard-go v0.0.0-20261008122457-d2b1ce9bfee9
 	gvisor.dev/gvisor => gvisor.dev/gvisor v0.0.0-20260915211658-a6f909f08a72
 )
