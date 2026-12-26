@@ -3,6 +3,7 @@ package pathvalidator
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -73,6 +74,21 @@ func Test_Validator(t *testing.T) {
 			_, ok := newTestValidator().Validate("/var/cache/$arg_dir")
 
 			assert.False(t, ok)
+		})
+
+		t.Run("rejects oversized path", func(t *testing.T) {
+			path := "/" + strings.Repeat("a", maximumPathLength)
+			_, ok := newTestValidator().Validate(path)
+
+			assert.False(t, ok)
+		})
+
+		t.Run("accepts path at maximum length", func(t *testing.T) {
+			path := "/" + strings.Repeat("a", maximumPathLength-1)
+			cleaned, ok := newTestValidator().Validate(path)
+
+			assert.True(t, ok)
+			assert.Equal(t, path, cleaned)
 		})
 
 		t.Run("rejects path inside symlink to protected path", func(t *testing.T) {

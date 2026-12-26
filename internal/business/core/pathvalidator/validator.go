@@ -2,6 +2,7 @@ package pathvalidator
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/configuration"
@@ -18,6 +19,10 @@ func New(cfg *configuration.Configuration) *Validator {
 }
 
 func (v *Validator) Validate(path string) (string, bool) {
+	if len(path) > maximumPathLength {
+		return "", false
+	}
+
 	cleaned := filepath.Clean(strings.TrimSpace(path))
 	if cleaned == "" || cleaned == "." || !filepath.IsAbs(cleaned) {
 		return "", false
@@ -68,12 +73,33 @@ func resolveSymlinks(path string) string {
 		return filepath.Clean(resolved)
 	}
 
-	parent := filepath.Dir(path)
-	if parent == path {
-		return path
-	}
+	return resolveSymlinksFromAncestor(path)
+}
 
-	return filepath.Join(resolveSymlinks(parent), filepath.Base(path))
+func resolveSymlinksFromAncestor(path string) string {
+	current := path
+	suffix := make([]string, 0)
+
+	for {
+		parent := filepath.Dir(current)
+		if parent == current {
+			return path
+		}
+
+		suffix = append(suffix, filepath.Base(current))
+		current = parent
+
+		resolved, err := filepath.EvalSymlinks(current)
+		if err != nil {
+			continue
+		}
+
+		for _, s := range slices.Backward(suffix) {
+			resolved = filepath.Join(resolved, s)
+		}
+
+		return filepath.Clean(resolved)
+	}
 }
 
 func hasControlCharacters(path string) bool {
