@@ -9,6 +9,7 @@ import (
 
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/constants"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/i18n"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/pathvalidator"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/validation"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/valuerange"
 )
@@ -16,12 +17,14 @@ import (
 var portRange = valuerange.New(1, 65535)
 
 type validator struct {
-	delegate *validation.ConsistencyValidator
+	pathValidator *pathvalidator.Validator
+	delegate      *validation.ConsistencyValidator
 }
 
-func newValidator() *validator {
+func newValidator(pathValidator *pathvalidator.Validator) *validator {
 	return &validator{
-		delegate: validation.NewValidator(),
+		pathValidator: pathValidator,
+		delegate:      validation.NewValidator(),
 	}
 }
 
@@ -200,6 +203,14 @@ func (v *validator) validateAddressValue(ctx context.Context, fieldPrefix string
 
 		if strings.IndexFunc(address.Address, unicode.IsControl) >= 0 {
 			v.delegate.Add(addressField, i18n.M(ctx, i18n.K.CommonInvalidValue))
+			return
+		}
+
+		if _, ok := v.pathValidator.Validate(address.Address); !ok {
+			v.delegate.Add(
+				addressField,
+				i18n.M(ctx, i18n.K.CoreCommonPathNotAllowed),
+			)
 		}
 		return
 	}

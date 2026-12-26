@@ -7,6 +7,7 @@ import (
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/constants"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/dynamicfields"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/i18n"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/pathvalidator"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/validation"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/certificate"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/core/domainrules"
@@ -14,6 +15,7 @@ import (
 
 func Validate(
 	ctx context.Context,
+	pathValidator *pathvalidator.Validator,
 	request *certificate.IssueRequest,
 	domainRules domainrules.DomainRules,
 ) error {
@@ -21,6 +23,7 @@ func Validate(
 
 	dynamicFieldsResult := dynamicfields.Validate(
 		ctx,
+		pathValidator,
 		domainRules.DynamicFields(),
 		request.Parameters,
 	)

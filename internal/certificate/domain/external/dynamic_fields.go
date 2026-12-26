@@ -20,7 +20,7 @@ func dynamicFields(ctx context.Context) []dynamicfields.DynamicField {
 		Description: i18n.M(ctx, i18n.K.CertificateExternalPublicKeyPath),
 		Required:    true,
 		Sensitive:   false,
-		Type:        dynamicfields.SingleLineTextType,
+		Type:        dynamicfields.PathType,
 	}
 
 	privateKeyPathField := dynamicfields.DynamicField{
@@ -29,7 +29,7 @@ func dynamicFields(ctx context.Context) []dynamicfields.DynamicField {
 		Description: i18n.M(ctx, i18n.K.CertificateExternalPrivateKeyPath),
 		Required:    true,
 		Sensitive:   false,
-		Type:        dynamicfields.SingleLineTextType,
+		Type:        dynamicfields.PathType,
 	}
 
 	chainPathField := dynamicfields.DynamicField{
@@ -38,7 +38,7 @@ func dynamicFields(ctx context.Context) []dynamicfields.DynamicField {
 		Description: i18n.M(ctx, i18n.K.CertificateExternalChainPath),
 		Required:    false,
 		Sensitive:   false,
-		Type:        dynamicfields.SingleLineTextType,
+		Type:        dynamicfields.PathType,
 	}
 
 	return []dynamicfields.DynamicField{

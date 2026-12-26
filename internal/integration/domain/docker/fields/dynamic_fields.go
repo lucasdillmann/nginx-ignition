@@ -46,7 +46,7 @@ func DynamicFields(ctx context.Context) []dynamicfields.DynamicField {
 		Description:  i18n.M(ctx, i18n.K.IntegrationDockerFieldsSocketPath),
 		Priority:     2,
 		Required:     true,
-		Type:         dynamicfields.SingleLineTextType,
+		Type:         dynamicfields.SocketAddressType,
 		DefaultValue: "/var/run/docker.sock",
 		Conditions: []dynamicfields.Condition{{
 			ParentField: ConnectionModeFieldID,

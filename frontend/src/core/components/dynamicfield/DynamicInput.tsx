@@ -97,7 +97,9 @@ export default class DynamicInput extends React.Component<DynamicFieldProps> {
                 inputComponent = this.renderBoolean()
                 break
             case DynamicFieldType.EMAIL:
+            case DynamicFieldType.PATH:
             case DynamicFieldType.SINGLE_LINE_TEXT:
+            case DynamicFieldType.SOCKET_ADDRESS:
             case DynamicFieldType.URL:
                 inputComponent = this.renderSingleLineText()
                 break

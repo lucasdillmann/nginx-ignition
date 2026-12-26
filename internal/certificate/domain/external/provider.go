@@ -9,14 +9,19 @@ import (
 
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/dynamicfields"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/i18n"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/pathvalidator"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/certificate"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/core/validator"
 )
 
-type Provider struct{}
+type Provider struct {
+	pathValidator *pathvalidator.Validator
+}
 
-func newProvider() *Provider {
-	return &Provider{}
+func newProvider(pathValidator *pathvalidator.Validator) *Provider {
+	return &Provider{
+		pathValidator: pathValidator,
+	}
 }
 
 func (p *Provider) ID() string {
@@ -40,7 +45,12 @@ func (p *Provider) Issue(
 	request *certificate.IssueRequest,
 ) (*certificate.Certificate, error) {
 	fields := p.DynamicFields(ctx)
-	if err := validator.Validate(ctx, request, &validationRules{fields}); err != nil {
+	if err := validator.Validate(
+		ctx,
+		p.pathValidator,
+		request,
+		&validationRules{fields},
+	); err != nil {
 		return nil, err
 	}
 
@@ -63,7 +73,12 @@ func (p *Provider) Renew(
 		DomainNames: existing.DomainNames,
 	}
 
-	if err := validator.Validate(ctx, renewRequest, &validationRules{fields}); err != nil {
+	if err := validator.Validate(
+		ctx,
+		p.pathValidator,
+		renewRequest,
+		&validationRules{fields},
+	); err != nil {
 		return nil, err
 	}
 

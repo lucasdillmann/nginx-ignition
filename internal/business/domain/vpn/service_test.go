@@ -26,7 +26,12 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().FindByID(t.Context(), expected.ID).Return(expected, nil)
 
 			cfg := &configuration.Configuration{}
-			vpnService := newService(cfg, repo, func() []Driver { return nil })
+			vpnService := newService(
+				cfg,
+				repo,
+				func() []Driver { return nil },
+				newTestPathValidator(),
+			)
 			result, err := vpnService.Get(t.Context(), expected.ID)
 
 			assert.NoError(t, err)
@@ -45,7 +50,12 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().DeleteByID(t.Context(), id).Return(nil)
 
 			cfg := &configuration.Configuration{}
-			vpnService := newService(cfg, repo, func() []Driver { return nil })
+			vpnService := newService(
+				cfg,
+				repo,
+				func() []Driver { return nil },
+				newTestPathValidator(),
+			)
 			err := vpnService.Delete(t.Context(), id)
 
 			assert.NoError(t, err)
@@ -60,7 +70,12 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().InUseByID(t.Context(), id).Return(new(true), nil)
 
 			cfg := &configuration.Configuration{}
-			vpnService := newService(cfg, repo, func() []Driver { return nil })
+			vpnService := newService(
+				cfg,
+				repo,
+				func() []Driver { return nil },
+				newTestPathValidator(),
+			)
 			err := vpnService.Delete(t.Context(), id)
 
 			require.Error(t, err)
@@ -84,7 +99,12 @@ func Test_service(t *testing.T) {
 				Return(expectedPage, nil)
 
 			cfg := &configuration.Configuration{}
-			vpnService := newService(cfg, repo, func() []Driver { return nil })
+			vpnService := newService(
+				cfg,
+				repo,
+				func() []Driver { return nil },
+				newTestPathValidator(),
+			)
 			result, err := vpnService.List(t.Context(), 10, 1, &searchTerms, false)
 
 			assert.NoError(t, err)
@@ -102,7 +122,12 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().ExistsByID(t.Context(), id).Return(new(true), nil)
 
 			cfg := &configuration.Configuration{}
-			vpnService := newService(cfg, repo, func() []Driver { return nil })
+			vpnService := newService(
+				cfg,
+				repo,
+				func() []Driver { return nil },
+				newTestPathValidator(),
+			)
 			result, err := vpnService.Exists(t.Context(), id)
 
 			assert.NoError(t, err)
@@ -121,7 +146,12 @@ func Test_service(t *testing.T) {
 			repo.EXPECT().InUseByID(t.Context(), vpn.ID).Return(new(false), nil)
 
 			cfg := &configuration.Configuration{}
-			vpnService := newService(cfg, repo, func() []Driver { return nil })
+			vpnService := newService(
+				cfg,
+				repo,
+				func() []Driver { return nil },
+				newTestPathValidator(),
+			)
 			err := vpnService.Save(t.Context(), vpn)
 
 			assert.Error(t, err)
@@ -158,6 +188,7 @@ func Test_service(t *testing.T) {
 				cfg,
 				nil,
 				func() []Driver { return []Driver{driver1, driver2} },
+				newTestPathValidator(),
 			)
 			result, err := vpnService.GetAvailableDrivers(t.Context())
 
@@ -188,7 +219,12 @@ func Test_service(t *testing.T) {
 				AnyTimes()
 
 			cfg := configuration.New()
-			vpnService := newService(cfg, nil, func() []Driver { return []Driver{driver1} })
+			vpnService := newService(
+				cfg,
+				nil,
+				func() []Driver { return []Driver{driver1} },
+				newTestPathValidator(),
+			)
 			result, err := vpnService.GetAvailableDriverByID(t.Context(), "a_driver")
 
 			assert.NoError(t, err)
@@ -198,7 +234,12 @@ func Test_service(t *testing.T) {
 
 		t.Run("returns error when driver not found", func(t *testing.T) {
 			cfg := configuration.New()
-			vpnService := newService(cfg, nil, func() []Driver { return nil })
+			vpnService := newService(
+				cfg,
+				nil,
+				func() []Driver { return nil },
+				newTestPathValidator(),
+			)
 			result, err := vpnService.GetAvailableDriverByID(t.Context(), "non_existent")
 
 			assert.Nil(t, result)

@@ -11,6 +11,7 @@ import (
 
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/coreerror"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/i18n"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/pathvalidator"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/binding"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/cache"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/host"
@@ -24,13 +25,16 @@ const (
 
 type hostConfigurationProvider struct {
 	integrationCommands integration.Commands
+	pathValidator       *pathvalidator.Validator
 }
 
 func newHostConfigurationProvider(
 	integrationCommands integration.Commands,
+	pathValidator *pathvalidator.Validator,
 ) *hostConfigurationProvider {
 	return &hostConfigurationProvider{
 		integrationCommands: integrationCommands,
+		pathValidator:       pathValidator,
 	}
 }
 
@@ -268,7 +272,7 @@ func (p *hostConfigurationProvider) buildRoute(
 	case host.ExecuteCodeRouteType:
 		return p.buildExecuteCodeRoute(ctx, h, r)
 	case host.StaticFilesRouteType:
-		return p.buildStaticFilesRoute(ctx, r), nil
+		return p.buildStaticFilesRoute(ctx, r)
 	default:
 		return "", fmt.Errorf("invalid route type: %s", r.Type)
 	}
@@ -277,7 +281,17 @@ func (p *hostConfigurationProvider) buildRoute(
 func (p *hostConfigurationProvider) buildStaticFilesRoute(
 	ctx *Context,
 	r *host.Route,
-) string {
+) (string, error) {
+	targetURI := ""
+	if r.TargetURI != nil {
+		targetURI = *r.TargetURI
+	}
+
+	resolvedTargetURI, ok := p.pathValidator.Validate(targetURI)
+	if !ok {
+		return "", coreerror.New(i18n.M(ctx.Context, i18n.K.CoreCommonPathNotAllowed), true)
+	}
+
 	normalizedSourcePath := r.SourcePath
 	if !strings.HasSuffix(normalizedSourcePath, "/") {
 		normalizedSourcePath += "/"
@@ -304,11 +318,11 @@ func (p *hostConfigurationProvider) buildStaticFilesRoute(
 		normalizedSourcePath,
 		rewritePattern,
 		"/$1",
-		*r.TargetURI,
+		resolvedTargetURI,
 		directiveFragment(indexFile),
 		directiveFragment(statusFlag(r.Settings.DirectoryListingEnabled)),
 		directiveFragment(p.buildRouteSettings(ctx, r)),
-	)
+	), nil
 }
 
 func (p *hostConfigurationProvider) buildStaticResponseRoute(

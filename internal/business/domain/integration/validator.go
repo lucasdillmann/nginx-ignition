@@ -6,20 +6,27 @@ import (
 
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/dynamicfields"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/i18n"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/pathvalidator"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/validation"
 )
 
 type validator struct {
-	repository Repository
-	driver     Driver
-	delegate   *validation.ConsistencyValidator
+	repository    Repository
+	driver        Driver
+	pathValidator *pathvalidator.Validator
+	delegate      *validation.ConsistencyValidator
 }
 
-func newValidator(repository Repository, driver Driver) *validator {
+func newValidator(
+	repository Repository,
+	driver Driver,
+	pathValidator *pathvalidator.Validator,
+) *validator {
 	return &validator{
-		repository: repository,
-		driver:     driver,
-		delegate:   validation.NewValidator(),
+		repository:    repository,
+		driver:        driver,
+		pathValidator: pathValidator,
+		delegate:      validation.NewValidator(),
 	}
 }
 
@@ -51,6 +58,7 @@ func (v *validator) validate(ctx context.Context, data *Integration) error {
 	if v.driver != nil {
 		if err := dynamicfields.Validate(
 			ctx,
+			v.pathValidator,
 			v.driver.ConfigurationFields(ctx),
 			params,
 		); err != nil {

@@ -6,18 +6,26 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/pagination"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/pathvalidator"
 )
 
 type service struct {
 	streamRepository Repository
+	pathValidator    *pathvalidator.Validator
 }
 
-func newCommands(streamRepository Repository) Commands {
-	return &service{streamRepository}
+func newCommands(
+	streamRepository Repository,
+	pathValidator *pathvalidator.Validator,
+) Commands {
+	return &service{
+		streamRepository: streamRepository,
+		pathValidator:    pathValidator,
+	}
 }
 
 func (s *service) Save(ctx context.Context, input *Stream) error {
-	if err := newValidator().validate(ctx, input); err != nil {
+	if err := newValidator(s.pathValidator).validate(ctx, input); err != nil {
 		return err
 	}
 

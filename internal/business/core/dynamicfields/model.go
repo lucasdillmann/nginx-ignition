@@ -14,6 +14,8 @@ const (
 	BooleanType        Type = "BOOLEAN"
 	EnumType           Type = "ENUM"
 	FileType           Type = "FILE"
+	PathType           Type = "PATH"
+	SocketAddressType  Type = "SOCKET_ADDRESS"
 )
 
 type DynamicField struct {

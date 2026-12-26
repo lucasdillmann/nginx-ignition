@@ -17,6 +17,7 @@ import (
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/coreerror"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/dynamicfields"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/i18n"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/pathvalidator"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/certificate"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/core/validator"
 )
@@ -28,13 +29,18 @@ const (
 
 type Provider struct {
 	configuration *configuration.Configuration
+	pathValidator *pathvalidator.Validator
 }
 
-func New(cfg *configuration.Configuration) *Provider {
+func New(
+	cfg *configuration.Configuration,
+	pathValidator *pathvalidator.Validator,
+) *Provider {
 	acmelog.SetDefault(slog.New(&logAdapter{}))
 
 	return &Provider{
 		configuration: cfg,
+		pathValidator: pathValidator,
 	}
 }
 
@@ -58,7 +64,12 @@ func (p *Provider) Issue(
 	ctx context.Context,
 	request *certificate.IssueRequest,
 ) (*certificate.Certificate, error) {
-	if err := validator.Validate(ctx, request, validationRules{p.DynamicFields(ctx)}); err != nil {
+	if err := validator.Validate(
+		ctx,
+		p.pathValidator,
+		request,
+		validationRules{p.DynamicFields(ctx)},
+	); err != nil {
 		return nil, err
 	}
 

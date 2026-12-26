@@ -10,6 +10,7 @@ import (
 
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/constants"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/i18n"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/pathvalidator"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/validation"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/valuerange"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/accesslist"
@@ -30,6 +31,7 @@ type validator struct {
 	rateLimitCommands   ratelimit.Commands
 	bindingCommands     binding.Commands
 	certificateCommands certificate.Commands
+	pathValidator       *pathvalidator.Validator
 	delegate            *validation.ConsistencyValidator
 }
 
@@ -42,6 +44,7 @@ func newValidator(
 	rateLimitCommands ratelimit.Commands,
 	bindingCommands binding.Commands,
 	certificateCommands certificate.Commands,
+	pathValidator *pathvalidator.Validator,
 ) *validator {
 	return &validator{
 		hostRepository:      hostRepository,
@@ -52,6 +55,7 @@ func newValidator(
 		rateLimitCommands:   rateLimitCommands,
 		bindingCommands:     bindingCommands,
 		certificateCommands: certificateCommands,
+		pathValidator:       pathValidator,
 		delegate:            validation.NewValidator(),
 	}
 }
@@ -289,6 +293,11 @@ func (v *validator) validateStaticFilesRoute(ctx context.Context, route *Route, 
 
 	if !strings.HasPrefix(*route.TargetURI, "/") {
 		v.delegate.Add(targetURIField, i18n.M(ctx, i18n.K.CommonStartsWithSlashRequired))
+		return
+	}
+
+	if _, ok := v.pathValidator.Validate(*route.TargetURI); !ok {
+		v.delegate.Add(targetURIField, i18n.M(ctx, i18n.K.CoreCommonPathNotAllowed))
 	}
 }
 

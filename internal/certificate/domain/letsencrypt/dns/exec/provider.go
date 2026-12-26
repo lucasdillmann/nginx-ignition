@@ -30,7 +30,7 @@ func (p *Provider) DynamicFields(ctx context.Context) []dynamicfields.DynamicFie
 			ID:          programFieldID,
 			Description: i18n.M(ctx, i18n.K.CertificateLetsencryptDnsExecProgramPath),
 			Required:    true,
-			Type:        dynamicfields.SingleLineTextType,
+			Type:        dynamicfields.PathType,
 		},
 		{
 			ID:          modeFieldID,

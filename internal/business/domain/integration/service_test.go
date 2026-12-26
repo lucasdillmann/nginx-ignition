@@ -24,7 +24,11 @@ func Test_service(t *testing.T) {
 			repository := NewMockedRepository(ctrl)
 			repository.EXPECT().FindByID(t.Context(), expected.ID).Return(expected, nil)
 
-			integrationService := newService(repository, func() []Driver { return nil })
+			integrationService := newService(
+				repository,
+				func() []Driver { return nil },
+				newTestPathValidator(),
+			)
 			result, err := integrationService.Get(t.Context(), expected.ID)
 
 			assert.NoError(t, err)
@@ -42,7 +46,11 @@ func Test_service(t *testing.T) {
 			repository.EXPECT().InUseByID(t.Context(), id).Return(new(false), nil)
 			repository.EXPECT().DeleteByID(t.Context(), id).Return(nil)
 
-			integrationService := newService(repository, func() []Driver { return nil })
+			integrationService := newService(
+				repository,
+				func() []Driver { return nil },
+				newTestPathValidator(),
+			)
 			err := integrationService.Delete(t.Context(), id)
 
 			assert.NoError(t, err)
@@ -56,7 +64,11 @@ func Test_service(t *testing.T) {
 			repository := NewMockedRepository(ctrl)
 			repository.EXPECT().InUseByID(t.Context(), id).Return(new(true), nil)
 
-			integrationService := newService(repository, func() []Driver { return nil })
+			integrationService := newService(
+				repository,
+				func() []Driver { return nil },
+				newTestPathValidator(),
+			)
 			err := integrationService.Delete(t.Context(), id)
 
 			require.Error(t, err)
@@ -79,7 +91,11 @@ func Test_service(t *testing.T) {
 				FindPage(t.Context(), 10, 1, &searchTerms, false).
 				Return(expectedPage, nil)
 
-			integrationService := newService(repository, func() []Driver { return nil })
+			integrationService := newService(
+				repository,
+				func() []Driver { return nil },
+				newTestPathValidator(),
+			)
 			result, err := integrationService.List(t.Context(), 10, 1, &searchTerms, false)
 
 			assert.NoError(t, err)
@@ -96,7 +112,11 @@ func Test_service(t *testing.T) {
 			repository := NewMockedRepository(ctrl)
 			repository.EXPECT().ExistsByID(t.Context(), id).Return(new(true), nil)
 
-			integrationService := newService(repository, func() []Driver { return nil })
+			integrationService := newService(
+				repository,
+				func() []Driver { return nil },
+				newTestPathValidator(),
+			)
 			result, err := integrationService.Exists(t.Context(), id)
 
 			assert.NoError(t, err)
@@ -114,7 +134,11 @@ func Test_service(t *testing.T) {
 			repository := NewMockedRepository(ctrl)
 			repository.EXPECT().InUseByID(t.Context(), integration.ID).Return(new(false), nil)
 
-			integrationService := newService(repository, func() []Driver { return nil })
+			integrationService := newService(
+				repository,
+				func() []Driver { return nil },
+				newTestPathValidator(),
+			)
 			err := integrationService.Save(t.Context(), integration)
 
 			assert.Error(t, err)

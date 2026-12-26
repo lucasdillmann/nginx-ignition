@@ -25,7 +25,7 @@ func Test_service(t *testing.T) {
 			bindingCommands := binding.NewMockedCommands(ctrl)
 			sched := &scheduler.Scheduler{}
 
-			settingsService := newCommands(repo, bindingCommands, sched)
+			settingsService := newCommands(repo, bindingCommands, sched, newTestPathValidator())
 			result, err := settingsService.Get(t.Context())
 
 			assert.NoError(t, err)
@@ -44,7 +44,7 @@ func Test_service(t *testing.T) {
 			bindingCommands := binding.NewMockedCommands(ctrl)
 			sched := &scheduler.Scheduler{}
 
-			settingsService := newCommands(repo, bindingCommands, sched)
+			settingsService := newCommands(repo, bindingCommands, sched, newTestPathValidator())
 			result, err := settingsService.Get(t.Context())
 
 			assert.Error(t, err)
@@ -65,7 +65,7 @@ func Test_service(t *testing.T) {
 			bindingCommands := binding.NewMockedCommands(ctrl)
 			sched := &scheduler.Scheduler{}
 
-			settingsService := newCommands(repo, bindingCommands, sched)
+			settingsService := newCommands(repo, bindingCommands, sched, newTestPathValidator())
 			err := settingsService.Save(t.Context(), s)
 
 			assert.Error(t, err)

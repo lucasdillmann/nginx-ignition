@@ -8,20 +8,23 @@ import (
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/coreerror"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/i18n"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/pagination"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/pathvalidator"
 )
 
 type service struct {
-	repository Repository
+	repository    Repository
+	pathValidator *pathvalidator.Validator
 }
 
-func newCommands(repository Repository) Commands {
+func newCommands(repository Repository, pathValidator *pathvalidator.Validator) Commands {
 	return &service{
-		repository: repository,
+		repository:    repository,
+		pathValidator: pathValidator,
 	}
 }
 
 func (s *service) Save(ctx context.Context, c *Cache) error {
-	if err := newValidator().validate(ctx, c); err != nil {
+	if err := newValidator(s.pathValidator).validate(ctx, c); err != nil {
 		return err
 	}
 

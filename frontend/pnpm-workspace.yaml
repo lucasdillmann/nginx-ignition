@@ -9,3 +9,4 @@ overrides:
     serialize-javascript: "^7.0.3"
     path-to-regexp: "^8.4.0"
     esbuild: "^0.28.1"
+    terser: ">=5.51.3"
