@@ -8,7 +8,6 @@
   - File paths in caches, hosts, settings, streams, certificates, integrations and VPNs are now validated and can no
     longer be relative, contain control characters or equal, contain or be inside nginx ignition's configuration and
     data directories.
-- Other minor fixes and improvements
 
 ## 2.53.0
 

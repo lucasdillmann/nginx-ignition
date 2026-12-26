@@ -23,12 +23,13 @@ func (v *Validator) Validate(path string) (string, bool) {
 		return "", false
 	}
 
-	if hasControlCharacters(cleaned) {
+	if hasControlCharacters(cleaned) || strings.ContainsRune(cleaned, '$') {
 		return "", false
 	}
 
+	resolved := resolveSymlinks(cleaned)
 	for _, usedPath := range v.paths {
-		if overlaps(cleaned, usedPath) {
+		if overlaps(cleaned, usedPath) || overlaps(resolved, usedPath) {
 			return "", false
 		}
 	}
@@ -50,13 +51,29 @@ func resolvePaths(cfg *configuration.Configuration) []string {
 			continue
 		}
 
-		cleaned := filepath.Clean(strings.TrimSpace(value))
-		if filepath.IsAbs(cleaned) {
-			paths = append(paths, cleaned)
+		absolute, err := filepath.Abs(strings.TrimSpace(value))
+		if err != nil {
+			continue
 		}
+
+		paths = append(paths, resolveSymlinks(absolute))
 	}
 
 	return paths
+}
+
+func resolveSymlinks(path string) string {
+	resolved, err := filepath.EvalSymlinks(path)
+	if err == nil {
+		return filepath.Clean(resolved)
+	}
+
+	parent := filepath.Dir(path)
+	if parent == path {
+		return path
+	}
+
+	return filepath.Join(resolveSymlinks(parent), filepath.Base(path))
 }
 
 func hasControlCharacters(path string) bool {

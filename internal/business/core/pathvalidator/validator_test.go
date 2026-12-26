@@ -1,9 +1,12 @@
 package pathvalidator
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/configuration"
 )
@@ -66,6 +69,29 @@ func Test_Validator(t *testing.T) {
 			assert.False(t, ok)
 		})
 
+		t.Run("rejects path with nginx variable", func(t *testing.T) {
+			_, ok := newTestValidator().Validate("/var/cache/$arg_dir")
+
+			assert.False(t, ok)
+		})
+
+		t.Run("rejects path inside symlink to protected path", func(t *testing.T) {
+			root := t.TempDir()
+			dataPath := filepath.Join(root, "data")
+			require.NoError(t, os.MkdirAll(dataPath, 0o755))
+			linkPath := filepath.Join(root, "link")
+			if err := os.Symlink(dataPath, linkPath); err != nil {
+				t.Skipf("unable to create symlink: %v", err)
+			}
+
+			validator := New(configuration.NewWithOverrides(map[string]string{
+				"nginx-ignition.database.data-path": dataPath,
+			}))
+			_, ok := validator.Validate(filepath.Join(linkPath, "sub", "nginx-ignition.db"))
+
+			assert.False(t, ok)
+		})
+
 		t.Run("rejects path inside nginx config path", func(t *testing.T) {
 			_, ok := newTestValidator().Validate("/srv/nginx/cache")
 
@@ -104,7 +130,7 @@ func Test_Validator(t *testing.T) {
 			assert.Equal(t, []string{"/srv/nginx", "/srv/vpn", "/srv/data"}, paths)
 		})
 
-		t.Run("ignores relative paths", func(t *testing.T) {
+		t.Run("resolves relative paths", func(t *testing.T) {
 			cfg := configuration.NewWithOverrides(map[string]string{
 				"nginx-ignition.nginx.config-path":  "/srv/nginx",
 				"nginx-ignition.vpn.config-path":    "relative/vpn",
@@ -113,7 +139,35 @@ func Test_Validator(t *testing.T) {
 
 			paths := resolvePaths(cfg)
 
-			assert.Equal(t, []string{"/srv/nginx", "/srv/data"}, paths)
+			expectedRelative, err := filepath.Abs("relative/vpn")
+			require.NoError(t, err)
+			assert.Equal(
+				t,
+				[]string{
+					resolveSymlinks("/srv/nginx"),
+					resolveSymlinks(expectedRelative),
+					resolveSymlinks("/srv/data"),
+				},
+				paths,
+			)
+		})
+
+		t.Run("resolves symlinks in configured paths", func(t *testing.T) {
+			root := t.TempDir()
+			dataPath := filepath.Join(root, "data")
+			require.NoError(t, os.MkdirAll(dataPath, 0o755))
+			linkPath := filepath.Join(root, "link")
+			if err := os.Symlink(dataPath, linkPath); err != nil {
+				t.Skipf("unable to create symlink: %v", err)
+			}
+
+			cfg := configuration.NewWithOverrides(map[string]string{
+				"nginx-ignition.database.data-path": linkPath,
+			})
+
+			paths := resolvePaths(cfg)
+
+			assert.Contains(t, paths, resolveSymlinks(dataPath))
 		})
 	})
 

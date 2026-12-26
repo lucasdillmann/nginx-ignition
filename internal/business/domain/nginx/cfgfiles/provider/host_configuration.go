@@ -12,6 +12,7 @@ import (
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/coreerror"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/i18n"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/pathvalidator"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/runtime"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/binding"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/cache"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/host"
@@ -304,10 +305,16 @@ func (p *hostConfigurationProvider) buildStaticFilesRoute(
 
 	rewritePattern := "^" + normalizedSourcePath + "(.*)$"
 
+	disableSymlinks := ""
+	if !runtime.IsWindows() {
+		disableSymlinks = "disable_symlinks on;"
+	}
+
 	return nginxSprintf(
 		`location %s {
 			rewrite %s %s break;
 			root %s;
+			%s
 			%s
 			autoindex %s;
 			autoindex_exact_size off;
@@ -319,6 +326,7 @@ func (p *hostConfigurationProvider) buildStaticFilesRoute(
 		rewritePattern,
 		"/$1",
 		resolvedTargetURI,
+		directiveFragment(disableSymlinks),
 		directiveFragment(indexFile),
 		directiveFragment(statusFlag(r.Settings.DirectoryListingEnabled)),
 		directiveFragment(p.buildRouteSettings(ctx, r)),

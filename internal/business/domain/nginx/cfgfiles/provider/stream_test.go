@@ -14,7 +14,7 @@ import (
 
 func Test_streamProvider(t *testing.T) {
 	t.Run("Provide", func(t *testing.T) {
-		provider := &streamProvider{}
+		provider := newTestStreamProvider()
 		id := uuid.New()
 		s := newStream()
 		s.ID = id
@@ -37,6 +37,26 @@ func Test_streamProvider(t *testing.T) {
 			assert.Equal(t, i18n.K.CoreNginxCfgfilesStreamNotEnabled, coreErr.Message.Key)
 		})
 
+		t.Run("returns error for saved stream with protected socket path", func(t *testing.T) {
+			s := newStream()
+			s.Binding.Protocol = stream.SocketProtocol
+			s.Binding.Port = nil
+			s.Binding.Address = "/tmp/nginx-ignition/data/binding.sock"
+			s.DefaultBackend.Address = stream.Address{
+				Protocol: stream.SocketProtocol,
+				Address:  "/tmp/nginx-ignition/nginx/backend.sock",
+			}
+			streamCtx := newProviderContext(t)
+			streamCtx.SupportedFeatures.StreamType = StaticSupportType
+			streamCtx.Streams = []stream.Stream{s}
+
+			_, err := provider.Provide(streamCtx)
+			assert.Error(t, err)
+			var coreErr *coreerror.CoreError
+			assert.ErrorAs(t, err, &coreErr)
+			assert.Equal(t, i18n.K.CoreCommonPathNotAllowed, coreErr.Message.Key)
+		})
+
 		t.Run("returns error for unknown stream type", func(t *testing.T) {
 			ctx.SupportedFeatures.StreamType = StaticSupportType
 			ctx.Streams[0].Type = "UNKNOWN"
@@ -47,7 +67,8 @@ func Test_streamProvider(t *testing.T) {
 	})
 
 	t.Run("BuildBinding", func(t *testing.T) {
-		provider := &streamProvider{}
+		provider := newTestStreamProvider()
+		ctx := newProviderContext(t)
 
 		t.Run("TCP binding with all flags", func(t *testing.T) {
 			s := &stream.Stream{
@@ -64,7 +85,7 @@ func Test_streamProvider(t *testing.T) {
 				},
 			}
 
-			result, err := provider.buildBinding(s)
+			result, err := provider.buildBinding(ctx, s)
 			assert.NoError(t, err)
 			assert.Equal(
 				t,
@@ -82,7 +103,7 @@ func Test_streamProvider(t *testing.T) {
 				},
 			}
 
-			result, err := provider.buildBinding(s)
+			result, err := provider.buildBinding(ctx, s)
 			assert.NoError(t, err)
 			assert.Equal(t, `listen "127.0.0.1:53" udp reuseport;`, *result)
 		})
@@ -95,9 +116,25 @@ func Test_streamProvider(t *testing.T) {
 				},
 			}
 
-			result, err := provider.buildBinding(s)
+			result, err := provider.buildBinding(ctx, s)
 			assert.NoError(t, err)
 			assert.Equal(t, `listen "unix:/tmp/nginx.sock" reuseport;`, *result)
+		})
+
+		t.Run("returns error for protected Unix socket binding", func(t *testing.T) {
+			s := &stream.Stream{
+				Binding: stream.Address{
+					Protocol: stream.SocketProtocol,
+					Address:  "/tmp/nginx-ignition/data/nginx.sock",
+				},
+			}
+
+			result, err := provider.buildBinding(ctx, s)
+			assert.Error(t, err)
+			assert.Nil(t, result)
+			var coreErr *coreerror.CoreError
+			assert.ErrorAs(t, err, &coreErr)
+			assert.Equal(t, i18n.K.CoreCommonPathNotAllowed, coreErr.Message.Key)
 		})
 
 		t.Run("returns error for unknown protocol", func(t *testing.T) {
@@ -106,14 +143,15 @@ func Test_streamProvider(t *testing.T) {
 					Protocol: "GOPHER",
 				},
 			}
-			_, err := provider.buildBinding(s)
+			_, err := provider.buildBinding(ctx, s)
 			assert.Error(t, err)
 			assert.Contains(t, err.Error(), "unknown binding protocol")
 		})
 	})
 
 	t.Run("BuildUpstream", func(t *testing.T) {
-		provider := &streamProvider{}
+		provider := newTestStreamProvider()
+		ctx := newProviderContext(t)
 
 		t.Run("generates upstream with circuit breaker and weight", func(t *testing.T) {
 			backends := []stream.Backend{
@@ -137,7 +175,7 @@ func Test_streamProvider(t *testing.T) {
 				},
 			}
 
-			result, err := provider.buildUpstream(backends, "test_upstream")
+			result, err := provider.buildUpstream(ctx, backends, "test_upstream")
 			assert.NoError(t, err)
 			assert.Contains(t, *result, `upstream "test_upstream" {`)
 			assert.Contains(
@@ -148,20 +186,37 @@ func Test_streamProvider(t *testing.T) {
 			assert.Contains(t, *result, `server "unix:/var/run/backend.sock";`)
 		})
 
+		t.Run("returns error for protected Unix socket backend", func(t *testing.T) {
+			backends := []stream.Backend{
+				{
+					Address: stream.Address{
+						Protocol: stream.SocketProtocol,
+						Address:  "/tmp/nginx-ignition/nginx/backend.sock",
+					},
+				},
+			}
+			result, err := provider.buildUpstream(ctx, backends, "test_upstream")
+			assert.Error(t, err)
+			assert.Nil(t, result)
+			var coreErr *coreerror.CoreError
+			assert.ErrorAs(t, err, &coreErr)
+			assert.Equal(t, i18n.K.CoreCommonPathNotAllowed, coreErr.Message.Key)
+		})
+
 		t.Run("returns error for unknown backend protocol", func(t *testing.T) {
 			backends := []stream.Backend{
 				{
 					Address: stream.Address{Protocol: "GOPHER"},
 				},
 			}
-			_, err := provider.buildUpstream(backends, "test")
+			_, err := provider.buildUpstream(ctx, backends, "test")
 			assert.Error(t, err)
 			assert.Contains(t, err.Error(), "unknown backend protocol")
 		})
 	})
 
 	t.Run("BuildRoutedStream", func(t *testing.T) {
-		provider := &streamProvider{}
+		provider := newTestStreamProvider()
 		id := uuid.New()
 		idStr := nginxID(&stream.Stream{ID: id})
 

@@ -11,6 +11,8 @@ import (
 	"github.com/oschwald/maxminddb-golang"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/configuration"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/pathvalidator"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/accesslist"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/binding"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/cache"
@@ -40,6 +42,10 @@ func newProviderContext(t *testing.T) *Context {
 			RunCodeType: StaticSupportType,
 		},
 	}
+}
+
+func newTestStreamProvider() *streamProvider {
+	return newStreamProvider(pathvalidator.New(configuration.New()))
 }
 
 func newAccessList() accesslist.AccessList {

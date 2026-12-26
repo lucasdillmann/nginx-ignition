@@ -29,6 +29,6 @@ func newProviders(
 		newHostRouteSourceCodeProvider(),
 		newMainConfigurationProvider(cfg, pathValidator),
 		newMimeTypesProvider(),
-		newStreamProvider(),
+		newStreamProvider(pathValidator),
 	}
 }
