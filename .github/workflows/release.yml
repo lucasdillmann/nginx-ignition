@@ -22,9 +22,11 @@ jobs:
       DOCKER_CACHE_DIR: /runner/cache/docker
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/setup@v2
         with:
           version: 11
+          dest: ${{ runner.temp }}/setup-pnpm
+          install: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
