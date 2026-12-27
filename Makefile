@@ -4,9 +4,13 @@ PR_ID ?= 0
 SNAPSHOT_TAG_SUFFIX := $(if $(filter-out 0,$(PR_ID)),pr-$(PR_ID)-snapshot,$(VERSION)-snapshot)
 LDFLAGS := -X 'github.com/lucasdillmann/nginx-ignition/internal/business/core/version.Number=$(VERSION)'
 PNPM_INSTALL_FLAGS := $(if $(filter true,$(CI)),--frozen-lockfile,)
+PNPM_STORE_DIR ?=
+PNPM_STORE_FLAGS := $(if $(PNPM_STORE_DIR),--store-dir "$(PNPM_STORE_DIR)",)
 NSIS ?= makensis
 NSIS_COMPRESS ?= lzma
-DOCKER_CACHE_DIR ?= /tmp/docker
+comma := ,
+DOCKER_CACHE_DIR ?=
+DOCKER_CACHE_FLAGS := $(if $(DOCKER_CACHE_DIR),--cache-from type=local$(comma)src=$(DOCKER_CACHE_DIR) --cache-to type=local$(comma)dest=$(DOCKER_CACHE_DIR)$(comma)mode=max,)
 
 .backend-prerequisites:
 ifeq ($(CI),true)
@@ -19,7 +23,7 @@ else
 endif
 
 .frontend-prerequisites:
-	cd frontend/ && pnpm install $(PNPM_INSTALL_FLAGS)
+	cd frontend/ && pnpm install $(PNPM_STORE_FLAGS) $(PNPM_INSTALL_FLAGS)
 
 .frontend-lint: .frontend-prerequisites
 	cd frontend/ && pnpm run check
@@ -33,7 +37,7 @@ build-frontend: .frontend-prerequisites .generate-i18n-files
 	cp -Rf frontend/build/. internal/api/domain/frontend/static/
 
 .capture-prerequisites:
-	cd tools/capture && pnpm install $(PNPM_INSTALL_FLAGS) && pnpm exec playwright install chromium
+	cd tools/capture && pnpm install $(PNPM_STORE_FLAGS) $(PNPM_INSTALL_FLAGS) && pnpm exec playwright install chromium
 
 .docs-screenshots: .capture-prerequisites build-frontend
 	cd tools/capture && node ./src/capture.mjs screenshots
@@ -68,9 +72,7 @@ build-backend: .backend-prerequisites .generate-i18n-files build-frontend
 
 build-release-docker-image:
 	docker buildx build \
-		--progress=plain \
-		--cache-from type=local,src=$(DOCKER_CACHE_DIR) \
-		--cache-to type=local,dest=$(DOCKER_CACHE_DIR),mode=max \
+		--progress=plain $(DOCKER_CACHE_FLAGS) \
 		--tag $(DOCKER_IMAGE):$(VERSION) \
 		--tag $(DOCKER_IMAGE):latest \
 		--platform linux/amd64,linux/arm64 \
@@ -78,9 +80,7 @@ build-release-docker-image:
 
 .build-snapshot-docker-image:
 	docker buildx build \
-		--progress=plain \
-		--cache-from type=local,src=$(DOCKER_CACHE_DIR) \
-		--cache-to type=local,dest=$(DOCKER_CACHE_DIR),mode=max \
+		--progress=plain $(DOCKER_CACHE_FLAGS) \
 		--tag $(DOCKER_IMAGE):$(SNAPSHOT_TAG_SUFFIX) \
 		--platform linux/amd64,linux/arm64 \
 		--push .
