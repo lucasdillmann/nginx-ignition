@@ -9,7 +9,14 @@ on:
 
 jobs:
   quality-checks:
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
+    concurrency:
+      group: nginx-ignition-quality-checks
+      cancel-in-progress: false
+    env:
+      npm_config_store_dir: /runner/cache/dependencies/npm
+      GOMODCACHE: /runner/cache/dependencies/go
+      GOCACHE: /runner/cache/build/go
     services:
       postgres:
         image: postgres:18-alpine
@@ -48,16 +55,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
       - uses: actions/setup-go@v7
         with:
           go-version: 1.27.4
-          cache: true
-          cache-dependency-path: |
-            go.sum
-            tools/go.sum
-            tools/i18n/go.sum
       - name: Unit tests
         env:
           TEST_POSTGRES_HOST: localhost
@@ -71,7 +71,7 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   build:
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     permissions:
       contents: write
     concurrency:
@@ -79,6 +79,10 @@ jobs:
       cancel-in-progress: false
     env:
       BUILDKIT_PROGRESS: plain
+      npm_config_store_dir: /runner/cache/dependencies/npm
+      GOMODCACHE: /runner/cache/dependencies/go
+      GOCACHE: /runner/cache/build/go
+      DOCKER_CACHE_DIR: /runner/cache/docker
     steps:
       - uses: actions/checkout@v7
       - name: Extract version from CHANGELOG.md
@@ -90,16 +94,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
       - uses: actions/setup-go@v7
         with:
           go-version: 1.27.4
-          cache: true
-          cache-dependency-path: |
-            go.sum
-            tools/go.sum
-            tools/i18n/go.sum
       - name: Install dependencies
         run: |
           echo 'deb [trusted=yes] https://repo.goreleaser.com/apt/ /' | sudo tee /etc/apt/sources.list.d/goreleaser.list

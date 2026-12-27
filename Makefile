@@ -6,6 +6,7 @@ LDFLAGS := -X 'github.com/lucasdillmann/nginx-ignition/internal/business/core/ve
 PNPM_INSTALL_FLAGS := $(if $(filter true,$(CI)),--frozen-lockfile,)
 NSIS ?= makensis
 NSIS_COMPRESS ?= lzma
+DOCKER_CACHE_DIR ?= /tmp/docker
 
 .backend-prerequisites:
 ifeq ($(CI),true)
@@ -68,8 +69,8 @@ build-backend: .backend-prerequisites .generate-i18n-files build-frontend
 build-release-docker-image:
 	docker buildx build \
 		--progress=plain \
-		--cache-from type=registry,ref=$(DOCKER_IMAGE):buildcache \
-		--cache-to type=registry,ref=$(DOCKER_IMAGE):buildcache,mode=max \
+		--cache-from type=local,src=$(DOCKER_CACHE_DIR) \
+		--cache-to type=local,dest=$(DOCKER_CACHE_DIR),mode=max \
 		--tag $(DOCKER_IMAGE):$(VERSION) \
 		--tag $(DOCKER_IMAGE):latest \
 		--platform linux/amd64,linux/arm64 \
@@ -78,31 +79,18 @@ build-release-docker-image:
 .build-snapshot-docker-image:
 	docker buildx build \
 		--progress=plain \
-		--cache-from type=registry,ref=$(DOCKER_IMAGE):buildcache \
-		--cache-to type=registry,ref=$(DOCKER_IMAGE):buildcache,mode=max \
+		--cache-from type=local,src=$(DOCKER_CACHE_DIR) \
+		--cache-to type=local,dest=$(DOCKER_CACHE_DIR),mode=max \
 		--tag $(DOCKER_IMAGE):$(SNAPSHOT_TAG_SUFFIX) \
 		--platform linux/amd64,linux/arm64 \
 		--push .
 
-build-docker-cache: build-backend
-	docker buildx build \
-		--progress=plain \
-		--cache-from type=registry,ref=$(DOCKER_IMAGE):buildcache \
-		--cache-to type=registry,ref=$(DOCKER_IMAGE):buildcache,mode=max \
-		--platform linux/amd64,linux/arm64 \
-		--output=type=cacheonly \
-		.
-
-.build-distribution-files: build-distribution-non-windows build-distribution-windows
-
-build-distribution-non-windows:
+build-distribution-files:
 	$(MAKE) .build-distribution-zip ARCH=amd64 OS=linux SERVICE_FILE_EXT=service
 	$(MAKE) .build-distribution-zip ARCH=arm64 OS=linux SERVICE_FILE_EXT=service
 	$(MAKE) .build-distribution-zip ARCH=arm64 OS=macos SERVICE_FILE_EXT=plist
 	$(MAKE) .build-distribution-packages ARCH=amd64 OS=linux
 	$(MAKE) .build-distribution-packages ARCH=arm64 OS=linux
-
-build-distribution-windows:
 	$(MAKE) .build-distribution-zip ARCH=amd64 OS=windows BIN_EXT=.exe
 	$(MAKE) .build-distribution-zip ARCH=arm64 OS=windows BIN_EXT=.exe
 	$(MAKE) .build-windows-installer ARCH=amd64
@@ -223,7 +211,7 @@ format: .frontend-format .backend-format
 
 test: .backend-prerequisites .backend-test
 
-build-release: build-frontend build-backend build-release-docker-image .build-distribution-files
+build-release: build-frontend build-backend build-release-docker-image build-distribution-files
 
 build-snapshot:
 	$(MAKE) build-frontend build-backend VERSION=0.0.0
