@@ -17,6 +17,7 @@ jobs:
       npm_config_store_dir: /runner/cache/dependencies/npm
       GOMODCACHE: /runner/cache/dependencies/go
       GOCACHE: /runner/cache/build/go
+      GOTMPDIR: /runner/cache/tmp
     services:
       postgres:
         image: postgres:18-alpine
@@ -85,6 +86,7 @@ jobs:
       npm_config_store_dir: /runner/cache/dependencies/npm
       GOMODCACHE: /runner/cache/dependencies/go
       GOCACHE: /runner/cache/build/go
+      GOTMPDIR: /runner/tmp
       DOCKER_CACHE_DIR: /runner/cache/docker
     steps:
       - uses: actions/checkout@v7
@@ -102,6 +104,8 @@ jobs:
         with:
           go-version: 1.27.5
           cache: false
+      - name: Prepare Go temp directory
+        run: mkdir -p "$GOTMPDIR"
       - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
         with:
