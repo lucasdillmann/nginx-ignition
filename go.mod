@@ -1,6 +1,6 @@
 module github.com/lucasdillmann/nginx-ignition
 
-go 1.27.4
+go 1.27.5
 
 exclude github.com/ugorji/go v1.1.4
 

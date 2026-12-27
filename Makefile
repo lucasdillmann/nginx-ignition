@@ -4,8 +4,13 @@ PR_ID ?= 0
 SNAPSHOT_TAG_SUFFIX := $(if $(filter-out 0,$(PR_ID)),pr-$(PR_ID)-snapshot,$(VERSION)-snapshot)
 LDFLAGS := -X 'github.com/lucasdillmann/nginx-ignition/internal/business/core/version.Number=$(VERSION)'
 PNPM_INSTALL_FLAGS := $(if $(filter true,$(CI)),--frozen-lockfile,)
+PNPM_STORE_DIR ?=
+PNPM_STORE_FLAGS := $(if $(PNPM_STORE_DIR),--store-dir "$(PNPM_STORE_DIR)",)
 NSIS ?= makensis
 NSIS_COMPRESS ?= lzma
+comma := ,
+DOCKER_CACHE_DIR ?=
+DOCKER_CACHE_FLAGS := $(if $(DOCKER_CACHE_DIR),--cache-from type=local$(comma)src=$(DOCKER_CACHE_DIR) --cache-to type=local$(comma)dest=$(DOCKER_CACHE_DIR)$(comma)mode=max,)
 
 .backend-prerequisites:
 ifeq ($(CI),true)
@@ -18,7 +23,7 @@ else
 endif
 
 .frontend-prerequisites:
-	cd frontend/ && pnpm install $(PNPM_INSTALL_FLAGS)
+	cd frontend/ && pnpm install $(PNPM_STORE_FLAGS) $(PNPM_INSTALL_FLAGS)
 
 .frontend-lint: .frontend-prerequisites
 	cd frontend/ && pnpm run check
@@ -32,7 +37,7 @@ build-frontend: .frontend-prerequisites .generate-i18n-files
 	cp -Rf frontend/build/. internal/api/domain/frontend/static/
 
 .capture-prerequisites:
-	cd tools/capture && pnpm install $(PNPM_INSTALL_FLAGS) && pnpm exec playwright install chromium
+	cd tools/capture && pnpm install $(PNPM_STORE_FLAGS) $(PNPM_INSTALL_FLAGS) && pnpm exec playwright install chromium
 
 .docs-screenshots: .capture-prerequisites build-frontend
 	cd tools/capture && node ./src/capture.mjs screenshots
@@ -67,9 +72,7 @@ build-backend: .backend-prerequisites .generate-i18n-files build-frontend
 
 build-release-docker-image:
 	docker buildx build \
-		--progress=plain \
-		--cache-from type=registry,ref=$(DOCKER_IMAGE):buildcache \
-		--cache-to type=registry,ref=$(DOCKER_IMAGE):buildcache,mode=max \
+		--progress=plain $(DOCKER_CACHE_FLAGS) \
 		--tag $(DOCKER_IMAGE):$(VERSION) \
 		--tag $(DOCKER_IMAGE):latest \
 		--platform linux/amd64,linux/arm64 \
@@ -77,32 +80,17 @@ build-release-docker-image:
 
 .build-snapshot-docker-image:
 	docker buildx build \
-		--progress=plain \
-		--cache-from type=registry,ref=$(DOCKER_IMAGE):buildcache \
-		--cache-to type=registry,ref=$(DOCKER_IMAGE):buildcache,mode=max \
+		--progress=plain $(DOCKER_CACHE_FLAGS) \
 		--tag $(DOCKER_IMAGE):$(SNAPSHOT_TAG_SUFFIX) \
 		--platform linux/amd64,linux/arm64 \
 		--push .
 
-build-docker-cache: build-backend
-	docker buildx build \
-		--progress=plain \
-		--cache-from type=registry,ref=$(DOCKER_IMAGE):buildcache \
-		--cache-to type=registry,ref=$(DOCKER_IMAGE):buildcache,mode=max \
-		--platform linux/amd64,linux/arm64 \
-		--output=type=cacheonly \
-		.
-
-.build-distribution-files: build-distribution-non-windows build-distribution-windows
-
-build-distribution-non-windows:
+build-distribution-files:
 	$(MAKE) .build-distribution-zip ARCH=amd64 OS=linux SERVICE_FILE_EXT=service
 	$(MAKE) .build-distribution-zip ARCH=arm64 OS=linux SERVICE_FILE_EXT=service
 	$(MAKE) .build-distribution-zip ARCH=arm64 OS=macos SERVICE_FILE_EXT=plist
 	$(MAKE) .build-distribution-packages ARCH=amd64 OS=linux
 	$(MAKE) .build-distribution-packages ARCH=arm64 OS=linux
-
-build-distribution-windows:
 	$(MAKE) .build-distribution-zip ARCH=amd64 OS=windows BIN_EXT=.exe
 	$(MAKE) .build-distribution-zip ARCH=arm64 OS=windows BIN_EXT=.exe
 	$(MAKE) .build-windows-installer ARCH=amd64
@@ -223,7 +211,7 @@ format: .frontend-format .backend-format
 
 test: .backend-prerequisites .backend-test
 
-build-release: build-frontend build-backend build-release-docker-image .build-distribution-files
+build-release: build-frontend build-backend build-release-docker-image build-distribution-files
 
 build-snapshot:
 	$(MAKE) build-frontend build-backend VERSION=0.0.0
