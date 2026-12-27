@@ -19,6 +19,8 @@ export enum DynamicFieldType {
     BOOLEAN = "BOOLEAN",
     ENUM = "ENUM",
     FILE = "FILE",
+    PATH = "PATH",
+    SOCKET_ADDRESS = "SOCKET_ADDRESS",
 }
 
 export interface DynamicFieldEnumOption {

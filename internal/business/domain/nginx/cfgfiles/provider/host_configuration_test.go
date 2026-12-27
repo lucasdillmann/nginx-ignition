@@ -9,8 +9,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/configuration"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/coreerror"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/i18n"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/pathvalidator"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/runtime"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/binding"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/cache"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/host"
@@ -846,7 +849,9 @@ func Test_hostConfigurationProvider(t *testing.T) {
 	})
 
 	t.Run("BuildStaticFilesRoute", func(t *testing.T) {
-		provider := &hostConfigurationProvider{}
+		provider := &hostConfigurationProvider{
+			pathValidator: pathvalidator.New(configuration.New()),
+		}
 		ctx := newProviderContext(t)
 
 		t.Run("generates static files config", func(t *testing.T) {
@@ -857,10 +862,15 @@ func Test_hostConfigurationProvider(t *testing.T) {
 					DirectoryListingEnabled: true,
 				},
 			}
-			result := provider.buildStaticFilesRoute(ctx, r)
+			result, err := provider.buildStaticFilesRoute(ctx, r)
+			assert.NoError(t, err)
 			assert.Contains(t, result, `location "/static/" {`)
 			assert.Contains(t, result, "root \"/var/www/static\";")
 			assert.Contains(t, result, "autoindex on;")
+
+			if !runtime.IsWindows() {
+				assert.Contains(t, result, "disable_symlinks on;")
+			}
 		})
 
 		t.Run("generates static files config with index file", func(t *testing.T) {
@@ -871,8 +881,39 @@ func Test_hostConfigurationProvider(t *testing.T) {
 					IndexFile: new("home.html"),
 				},
 			}
-			result := provider.buildStaticFilesRoute(ctx, r)
+			result, err := provider.buildStaticFilesRoute(ctx, r)
+			assert.NoError(t, err)
 			assert.Contains(t, result, "index \"home.html\";")
+		})
+
+		t.Run("uses cleaned target uri", func(t *testing.T) {
+			r := &host.Route{
+				SourcePath: "/static",
+				TargetURI:  new("/var/www/./site "),
+			}
+			result, err := provider.buildStaticFilesRoute(ctx, r)
+			assert.NoError(t, err)
+			assert.Contains(t, result, "root \"/var/www/site\";")
+		})
+
+		t.Run("returns error when target uri is not allowed", func(t *testing.T) {
+			r := &host.Route{
+				SourcePath: "/static",
+				TargetURI:  new("/tmp/nginx-ignition/data/site"),
+			}
+			result, err := provider.buildStaticFilesRoute(ctx, r)
+			assert.Error(t, err)
+			assert.Empty(t, result)
+		})
+
+		t.Run("returns error when target uri contains nginx variable", func(t *testing.T) {
+			r := &host.Route{
+				SourcePath: "/static",
+				TargetURI:  new("/var/www/$arg_dir/site"),
+			}
+			result, err := provider.buildStaticFilesRoute(ctx, r)
+			assert.Error(t, err)
+			assert.Empty(t, result)
 		})
 	})
 }

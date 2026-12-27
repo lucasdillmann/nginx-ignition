@@ -14,7 +14,7 @@ import (
 
 func Test_validator(t *testing.T) {
 	validate := func(s *Stream) error {
-		return newValidator().validate(t.Context(), s)
+		return newValidator(newTestPathValidator()).validate(t.Context(), s)
 	}
 
 	assertViolations := func(t *testing.T, err error, msgs ...string) {
@@ -154,6 +154,15 @@ func Test_validator(t *testing.T) {
 					i18n.K.CoreStreamPortNotAllowedForSocket,
 				)
 			})
+
+			t.Run("socket address cannot overlap protected paths", func(t *testing.T) {
+				s := newStream()
+				s.Binding.Protocol = SocketProtocol
+				s.Binding.Address = "/srv/data/nginx.sock"
+				s.Binding.Port = nil
+				err := validate(s)
+				assertViolations(t, err, i18n.K.CoreCommonPathNotAllowed)
+			})
 		})
 
 		t.Run("validates default backend", func(t *testing.T) {
@@ -292,7 +301,7 @@ func Test_validator(t *testing.T) {
 	})
 
 	t.Run("validateName", func(t *testing.T) {
-		streamValidator := newValidator()
+		streamValidator := newValidator(newTestPathValidator())
 		s := newStream()
 
 		s.Name = strings.Repeat("a", 256)

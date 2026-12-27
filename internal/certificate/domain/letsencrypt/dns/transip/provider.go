@@ -36,7 +36,7 @@ func (p *Provider) DynamicFields(ctx context.Context) []dynamicfields.DynamicFie
 			ID:          privateKeyPathFieldID,
 			Description: i18n.M(ctx, i18n.K.CertificateLetsencryptDnsTransipPrivateKeyPath),
 			Required:    true,
-			Type:        dynamicfields.SingleLineTextType,
+			Type:        dynamicfields.PathType,
 		},
 	})
 }

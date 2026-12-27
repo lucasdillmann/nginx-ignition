@@ -10,6 +10,7 @@ import (
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/healthcheck"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/i18n"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/lifecycle"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/pathvalidator"
 	businesscertificate "github.com/lucasdillmann/nginx-ignition/internal/business/domain/certificate"
 	businessintegration "github.com/lucasdillmann/nginx-ignition/internal/business/domain/integration"
 	businessvpn "github.com/lucasdillmann/nginx-ignition/internal/business/domain/vpn"
@@ -34,6 +35,7 @@ func startContainer(ctx context.Context) error {
 		configuration.New,
 		lifecycle.New,
 		healthcheck.New,
+		pathvalidator.New,
 	); err != nil {
 		return err
 	}

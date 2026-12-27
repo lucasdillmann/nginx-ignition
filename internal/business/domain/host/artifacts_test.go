@@ -9,6 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/configuration"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/pathvalidator"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/validation"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/accesslist"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/binding"
@@ -40,7 +42,12 @@ func (m *validatorMocks) newValidator() *validator {
 		m.rateLimit,
 		m.binding,
 		m.certificate,
+		newTestPathValidator(),
 	)
+}
+
+func newTestPathValidator() *pathvalidator.Validator {
+	return pathvalidator.New(configuration.New())
 }
 
 func newHost() *Host {

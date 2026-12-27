@@ -10,23 +10,27 @@ import (
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/coreerror"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/i18n"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/pagination"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/pathvalidator"
 )
 
 type service struct {
-	repository Repository
-	cfg        *configuration.Configuration
-	drivers    func() []Driver
+	repository    Repository
+	cfg           *configuration.Configuration
+	drivers       func() []Driver
+	pathValidator *pathvalidator.Validator
 }
 
 func newService(
 	cfg *configuration.Configuration,
 	repository Repository,
 	drivers func() []Driver,
+	pathValidator *pathvalidator.Validator,
 ) *service {
 	return &service{
-		cfg:        cfg,
-		repository: repository,
-		drivers:    drivers,
+		cfg:           cfg,
+		repository:    repository,
+		drivers:       drivers,
+		pathValidator: pathValidator,
 	}
 }
 
@@ -45,7 +49,7 @@ func (s *service) Get(ctx context.Context, id uuid.UUID) (*VPN, error) {
 
 func (s *service) Save(ctx context.Context, data *VPN) error {
 	driver := s.findDriver(data)
-	if err := newValidator(s.repository, driver).validate(ctx, data); err != nil {
+	if err := newValidator(s.repository, driver, s.pathValidator).validate(ctx, data); err != nil {
 		return err
 	}
 

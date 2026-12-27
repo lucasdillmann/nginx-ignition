@@ -46,7 +46,7 @@ func (p *Provider) DynamicFields(ctx context.Context) []dynamicfields.DynamicFie
 				i18n.K.CertificateLetsencryptDnsHyperonePassportFileLocation,
 			),
 			Required: true,
-			Type:     dynamicfields.SingleLineTextType,
+			Type:     dynamicfields.PathType,
 		},
 	})
 }

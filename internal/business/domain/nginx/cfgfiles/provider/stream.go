@@ -8,14 +8,19 @@ import (
 
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/coreerror"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/i18n"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/pathvalidator"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/runtime"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/stream"
 )
 
-type streamProvider struct{}
+type streamProvider struct {
+	pathValidator *pathvalidator.Validator
+}
 
-func newStreamProvider() *streamProvider {
-	return &streamProvider{}
+func newStreamProvider(pathValidator *pathvalidator.Validator) *streamProvider {
+	return &streamProvider{
+		pathValidator: pathValidator,
+	}
 }
 
 func (p *streamProvider) Provide(ctx *Context) ([]File, error) {
@@ -49,7 +54,7 @@ func (p *streamProvider) buildConfigFileContents(
 ) (*string, error) {
 	switch s.Type {
 	case stream.SimpleType:
-		return p.buildSimpleStream(s)
+		return p.buildSimpleStream(ctx, s)
 	case stream.SNIRouterType:
 		return p.buildRoutedStream(ctx, s)
 	default:
@@ -57,27 +62,33 @@ func (p *streamProvider) buildConfigFileContents(
 	}
 }
 
-func (p *streamProvider) buildSimpleStream(s *stream.Stream) (*string, error) {
+func (p *streamProvider) buildSimpleStream(ctx *Context, s *stream.Stream) (*string, error) {
 	upstreamID := fmt.Sprintf("stream_%s_default", nginxID(s))
-	upstream, err := p.buildUpstream([]stream.Backend{s.DefaultBackend}, upstreamID)
+	upstream, err := p.buildUpstream(ctx, []stream.Backend{s.DefaultBackend}, upstreamID)
 	if err != nil {
 		return nil, err
 	}
 
 	return p.buildStream(
+		ctx,
 		s,
 		*upstream,
 		nginxSprintf("proxy_pass %s;", upstreamID),
 	)
 }
 
-func (p *streamProvider) buildBinding(s *stream.Stream) (*string, error) {
+func (p *streamProvider) buildBinding(ctx *Context, s *stream.Stream) (*string, error) {
 	instruction := strings.Builder{}
 	_, _ = instruction.WriteString("listen ")
 
 	switch s.Binding.Protocol {
 	case stream.SocketProtocol:
-		nginxFprintf(&instruction, "%s", "unix:"+s.Binding.Address)
+		resolved, err := p.validateSocketAddress(ctx, s.Binding.Address)
+		if err != nil {
+			return nil, err
+		}
+
+		nginxFprintf(&instruction, "%s", "unix:"+resolved)
 
 	case stream.TCPProtocol:
 		nginxFprintf(
@@ -119,6 +130,7 @@ func (p *streamProvider) buildBinding(s *stream.Stream) (*string, error) {
 }
 
 func (p *streamProvider) buildUpstream(
+	ctx *Context,
 	backends []stream.Backend,
 	name string,
 ) (*string, error) {
@@ -129,7 +141,12 @@ func (p *streamProvider) buildUpstream(
 		address := backend.Address
 		switch address.Protocol {
 		case stream.SocketProtocol:
-			nginxFprintf(&instructions, "server %s", "unix:"+address.Address)
+			resolved, err := p.validateSocketAddress(ctx, address.Address)
+			if err != nil {
+				return nil, err
+			}
+
+			nginxFprintf(&instructions, "server %s", "unix:"+resolved)
 
 		case stream.TCPProtocol, stream.UDPProtocol:
 			nginxFprintf(
@@ -180,7 +197,7 @@ func (p *streamProvider) buildRoutedStream(
 	upstreams := strings.Builder{}
 	for routeIndex, route := range s.Routes {
 		routeID := fmt.Sprintf("stream_%s_route_%d", nginxID(s), routeIndex)
-		upstream, err := p.buildUpstream(route.Backends, routeID)
+		upstream, err := p.buildUpstream(ctx, route.Backends, routeID)
 		if err != nil {
 			return nil, err
 		}
@@ -193,7 +210,11 @@ func (p *streamProvider) buildRoutedStream(
 	}
 
 	defaultUpstreamID := fmt.Sprintf("stream_%s_default", nginxID(s))
-	defaultUpstream, err := p.buildUpstream([]stream.Backend{s.DefaultBackend}, defaultUpstreamID)
+	defaultUpstream, err := p.buildUpstream(
+		ctx,
+		[]stream.Backend{s.DefaultBackend},
+		defaultUpstreamID,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -207,14 +228,15 @@ func (p *streamProvider) buildRoutedStream(
 		`,
 		mappingID,
 	)
-	return p.buildStream(s, upstreams.String()+mapping.String(), instructions)
+	return p.buildStream(ctx, s, upstreams.String()+mapping.String(), instructions)
 }
 
 func (p *streamProvider) buildStream(
+	ctx *Context,
 	s *stream.Stream,
 	upstreams, instructions string,
 ) (*string, error) {
-	binding, err := p.buildBinding(s)
+	binding, err := p.buildBinding(ctx, s)
 	if err != nil {
 		return nil, err
 	}
@@ -246,6 +268,21 @@ func (p *streamProvider) buildStream(
 		directiveFragment(socketKeepAlive),
 		directiveFragment(instructions),
 	)), nil
+}
+
+func (p *streamProvider) validateSocketAddress(
+	ctx *Context,
+	address string,
+) (string, error) {
+	resolved, ok := p.pathValidator.Validate(address)
+	if !ok {
+		return "", coreerror.New(
+			i18n.M(ctx.Context, i18n.K.CoreCommonPathNotAllowed),
+			true,
+		)
+	}
+
+	return resolved, nil
 }
 
 func nginxID(s *stream.Stream) string {

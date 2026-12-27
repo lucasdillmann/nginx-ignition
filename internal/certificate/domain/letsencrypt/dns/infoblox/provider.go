@@ -77,7 +77,7 @@ func (p *Provider) DynamicFields(ctx context.Context) []dynamicfields.DynamicFie
 				ctx,
 				i18n.K.CertificateLetsencryptDnsInfobloxCaCertificatePath,
 			),
-			Type: dynamicfields.SingleLineTextType,
+			Type: dynamicfields.PathType,
 		},
 	})
 }

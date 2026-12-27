@@ -134,7 +134,9 @@ export default class CertificateDetailsPage extends React.Component<unknown, Cer
             case DynamicFieldType.EMAIL:
             case DynamicFieldType.FILE:
             case DynamicFieldType.ENUM:
+            case DynamicFieldType.PATH:
             case DynamicFieldType.SINGLE_LINE_TEXT:
+            case DynamicFieldType.SOCKET_ADDRESS:
             case DynamicFieldType.BOOLEAN:
             case DynamicFieldType.URL:
                 valueType = "text"

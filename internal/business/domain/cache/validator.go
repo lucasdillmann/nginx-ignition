@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/i18n"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/pathvalidator"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/validation"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/valuerange"
 )
@@ -15,12 +16,14 @@ import (
 var httpStatusCodeRange = valuerange.New(100, 599)
 
 type validator struct {
-	delegate *validation.ConsistencyValidator
+	pathValidator *pathvalidator.Validator
+	delegate      *validation.ConsistencyValidator
 }
 
-func newValidator() *validator {
+func newValidator(pathValidator *pathvalidator.Validator) *validator {
 	return &validator{
-		delegate: validation.NewValidator(),
+		pathValidator: pathValidator,
+		delegate:      validation.NewValidator(),
 	}
 }
 
@@ -60,6 +63,11 @@ func (v *validator) validateStoragePath(ctx context.Context, path *string) {
 	trimmedPath := strings.TrimSpace(*path)
 	if !filepath.IsAbs(trimmedPath) {
 		v.delegate.Add("storagePath", i18n.M(ctx, i18n.K.CoreCacheAbsolutePathRequired))
+		return
+	}
+
+	if _, ok := v.pathValidator.Validate(*path); !ok {
+		v.delegate.Add("storagePath", i18n.M(ctx, i18n.K.CoreCommonPathNotAllowed))
 	}
 }
 

@@ -8,11 +8,13 @@ import (
 	"strings"
 
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/i18n"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/pathvalidator"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/validation"
 )
 
 func Validate(
 	ctx context.Context,
+	pathValidator *pathvalidator.Validator,
 	dynamicFields []DynamicField,
 	parameters map[string]any,
 ) *validation.ConsistencyError {
@@ -32,7 +34,7 @@ func Validate(
 		}
 
 		if exists && conditionSatisfied {
-			incompatibleMessage := resolveErrorMessage(ctx, field, value)
+			incompatibleMessage := resolveErrorMessage(ctx, pathValidator, field, value)
 			if incompatibleMessage != nil {
 				violations = append(violations, validation.ConsistencyViolation{
 					Path:    "parameters." + field.ID,
@@ -69,10 +71,21 @@ func isConditionSatisfied(condition *Condition, parameters map[string]any) bool 
 	return exists && expectedValue == currentValue
 }
 
-func resolveErrorMessage(ctx context.Context, field DynamicField, value any) *i18n.Message {
+func resolveErrorMessage(
+	ctx context.Context,
+	pathValidator *pathvalidator.Validator,
+	field DynamicField,
+	value any,
+) *i18n.Message {
 	switch field.Type {
 	case EnumType, SingleLineTextType, MultiLineTextType:
 		return resolveTextBasedFieldErrorMessage(ctx, field, value)
+
+	case PathType:
+		return resolvePathErrorMessage(ctx, pathValidator, field, value)
+
+	case SocketAddressType:
+		return resolveSocketAddressErrorMessage(ctx, pathValidator, field, value)
 
 	case FileType:
 		if !canDecodeFile(value) {
@@ -99,6 +112,60 @@ func resolveErrorMessage(ctx context.Context, field DynamicField, value any) *i1
 	}
 
 	return nil
+}
+
+func resolvePathErrorMessage(
+	ctx context.Context,
+	pathValidator *pathvalidator.Validator,
+	field DynamicField,
+	value any,
+) *i18n.Message {
+	rawValue, casted := value.(string)
+	if !casted {
+		return i18n.M(ctx, i18n.K.CoreCommonDynamicfieldsInvalidText)
+	}
+
+	if field.Required && strings.TrimSpace(rawValue) == "" {
+		return i18n.M(ctx, i18n.K.CommonCannotBeEmpty)
+	}
+
+	if _, ok := pathValidator.Validate(rawValue); !ok {
+		return i18n.M(ctx, i18n.K.CoreCommonPathNotAllowed)
+	}
+
+	return nil
+}
+
+func resolveSocketAddressErrorMessage(
+	ctx context.Context,
+	pathValidator *pathvalidator.Validator,
+	field DynamicField,
+	value any,
+) *i18n.Message {
+	rawValue, casted := value.(string)
+	if !casted {
+		return i18n.M(ctx, i18n.K.CoreCommonDynamicfieldsInvalidText)
+	}
+
+	if field.Required && strings.TrimSpace(rawValue) == "" {
+		return i18n.M(ctx, i18n.K.CommonCannotBeEmpty)
+	}
+
+	if isSocketAddress(rawValue) {
+		return nil
+	}
+
+	if _, ok := pathValidator.Validate(rawValue); !ok {
+		return i18n.M(ctx, i18n.K.CoreCommonPathNotAllowed)
+	}
+
+	return nil
+}
+
+func isSocketAddress(value string) bool {
+	return strings.Contains(value, "://") ||
+		strings.HasPrefix(value, "//./pipe/") ||
+		strings.HasPrefix(value, "\\\\.\\pipe\\")
 }
 
 func canDecodeFile(value any) bool {

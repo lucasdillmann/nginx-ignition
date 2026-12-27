@@ -22,7 +22,7 @@ func Test_service(t *testing.T) {
 			repo := NewMockedRepository(ctrl)
 			repo.EXPECT().Save(t.Context(), s).Return(nil)
 
-			streamService := newCommands(repo)
+			streamService := newCommands(repo, newTestPathValidator())
 			err := streamService.Save(t.Context(), s)
 
 			assert.NoError(t, err)
@@ -36,7 +36,7 @@ func Test_service(t *testing.T) {
 			s.Name = ""
 
 			repo := NewMockedRepository(ctrl)
-			streamService := newCommands(repo)
+			streamService := newCommands(repo, newTestPathValidator())
 			err := streamService.Save(t.Context(), s)
 
 			assert.Error(t, err)
@@ -52,7 +52,7 @@ func Test_service(t *testing.T) {
 			repo := NewMockedRepository(ctrl)
 			repo.EXPECT().Save(t.Context(), s).Return(expectedErr)
 
-			streamService := newCommands(repo)
+			streamService := newCommands(repo, newTestPathValidator())
 			err := streamService.Save(t.Context(), s)
 
 			assert.Equal(t, expectedErr, err)
@@ -69,7 +69,7 @@ func Test_service(t *testing.T) {
 			repo := NewMockedRepository(ctrl)
 			repo.EXPECT().DeleteByID(t.Context(), id).Return(nil)
 
-			streamService := newCommands(repo)
+			streamService := newCommands(repo, newTestPathValidator())
 			err := streamService.Delete(t.Context(), id)
 
 			assert.NoError(t, err)
@@ -85,7 +85,7 @@ func Test_service(t *testing.T) {
 			repo := NewMockedRepository(ctrl)
 			repo.EXPECT().DeleteByID(t.Context(), id).Return(expectedErr)
 
-			streamService := newCommands(repo)
+			streamService := newCommands(repo, newTestPathValidator())
 			err := streamService.Delete(t.Context(), id)
 
 			assert.Equal(t, expectedErr, err)
@@ -104,7 +104,7 @@ func Test_service(t *testing.T) {
 			repo := NewMockedRepository(ctrl)
 			repo.EXPECT().FindByID(t.Context(), id).Return(expected, nil)
 
-			streamService := newCommands(repo)
+			streamService := newCommands(repo, newTestPathValidator())
 			result, err := streamService.Get(t.Context(), id)
 
 			assert.NoError(t, err)
@@ -123,7 +123,7 @@ func Test_service(t *testing.T) {
 			repo := NewMockedRepository(ctrl)
 			repo.EXPECT().FindPage(t.Context(), 10, 1, &searchTerms).Return(expectedPage, nil)
 
-			streamService := newCommands(repo)
+			streamService := newCommands(repo, newTestPathValidator())
 			result, err := streamService.List(t.Context(), 10, 1, &searchTerms)
 
 			assert.NoError(t, err)
@@ -141,7 +141,7 @@ func Test_service(t *testing.T) {
 			repo := NewMockedRepository(ctrl)
 			repo.EXPECT().ExistsByID(t.Context(), id).Return(true, nil)
 
-			streamService := newCommands(repo)
+			streamService := newCommands(repo, newTestPathValidator())
 			exists, err := streamService.Exists(t.Context(), id)
 
 			assert.NoError(t, err)

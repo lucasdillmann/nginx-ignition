@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/i18n"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/pathvalidator"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/validation"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/valuerange"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/binding"
@@ -30,13 +31,18 @@ var (
 )
 
 type validator struct {
-	commands binding.Commands
-	delegate *validation.ConsistencyValidator
+	commands      binding.Commands
+	pathValidator *pathvalidator.Validator
+	delegate      *validation.ConsistencyValidator
 }
 
-func newValidator(commands binding.Commands) *validator {
+func newValidator(
+	commands binding.Commands,
+	pathValidator *pathvalidator.Validator,
+) *validator {
 	return &validator{
 		commands,
+		pathValidator,
 		validation.NewValidator(),
 	}
 }
@@ -92,6 +98,13 @@ func (v *validator) validateStats(ctx context.Context, settings *NginxStatsSetti
 	dbPathField := "nginx.stats.databaseLocation"
 	if settings.DatabaseLocation != nil && *settings.DatabaseLocation != "" {
 		location := *settings.DatabaseLocation
+		if _, ok := v.pathValidator.Validate(location); !ok {
+			v.delegate.Add(
+				dbPathField,
+				i18n.M(ctx, i18n.K.CoreCommonPathNotAllowed),
+			)
+		}
+
 		if !strings.HasSuffix(strings.ToLower(location), ".db") {
 			v.delegate.Add(
 				dbPathField,

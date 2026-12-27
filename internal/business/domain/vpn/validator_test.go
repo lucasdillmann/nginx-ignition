@@ -24,7 +24,7 @@ func Test_validator(t *testing.T) {
 				ConfigurationFields(t.Context()).
 				Return([]dynamicfields.DynamicField{})
 
-			vpnValidator := newValidator(repo, driverMock)
+			vpnValidator := newValidator(repo, driverMock, newTestPathValidator())
 			err := vpnValidator.validate(t.Context(), vpn)
 
 			assert.NoError(t, err)
@@ -39,7 +39,7 @@ func Test_validator(t *testing.T) {
 			repo := NewMockedRepository(ctrl)
 			repo.EXPECT().InUseByID(t.Context(), vpn.ID).Return(new(false), nil)
 
-			vpnValidator := newValidator(repo, nil)
+			vpnValidator := newValidator(repo, nil, newTestPathValidator())
 			err := vpnValidator.validate(t.Context(), vpn)
 
 			assert.Error(t, err)
@@ -54,7 +54,7 @@ func Test_validator(t *testing.T) {
 			repo := NewMockedRepository(ctrl)
 			repo.EXPECT().InUseByID(t.Context(), vpn.ID).Return(new(false), nil)
 
-			vpnValidator := newValidator(repo, nil)
+			vpnValidator := newValidator(repo, nil, newTestPathValidator())
 			err := vpnValidator.validate(t.Context(), vpn)
 
 			assert.Error(t, err)
@@ -69,7 +69,7 @@ func Test_validator(t *testing.T) {
 			repo := NewMockedRepository(ctrl)
 			repo.EXPECT().InUseByID(t.Context(), vpn.ID).Return(new(false), nil)
 
-			vpnValidator := newValidator(repo, nil)
+			vpnValidator := newValidator(repo, nil, newTestPathValidator())
 			err := vpnValidator.validate(t.Context(), vpn)
 
 			assert.Error(t, err)
@@ -84,7 +84,7 @@ func Test_validator(t *testing.T) {
 			repo := NewMockedRepository(ctrl)
 			repo.EXPECT().InUseByID(t.Context(), vpn.ID).Return(new(false), nil)
 
-			vpnValidator := newValidator(repo, nil)
+			vpnValidator := newValidator(repo, nil, newTestPathValidator())
 			err := vpnValidator.validate(t.Context(), vpn)
 
 			assert.Error(t, err)
@@ -99,7 +99,7 @@ func Test_validator(t *testing.T) {
 			repo := NewMockedRepository(ctrl)
 			repo.EXPECT().InUseByID(t.Context(), vpn.ID).Return(new(false), nil)
 
-			vpnValidator := newValidator(repo, nil)
+			vpnValidator := newValidator(repo, nil, newTestPathValidator())
 			err := vpnValidator.validate(t.Context(), vpn)
 
 			assert.Error(t, err)
@@ -119,7 +119,7 @@ func Test_validator(t *testing.T) {
 				ConfigurationFields(t.Context()).
 				Return([]dynamicfields.DynamicField{})
 
-			vpnValidator := newValidator(repo, driverMock)
+			vpnValidator := newValidator(repo, driverMock, newTestPathValidator())
 			err := vpnValidator.validate(t.Context(), vpn)
 
 			assert.Error(t, err)
@@ -139,7 +139,7 @@ func Test_validator(t *testing.T) {
 				ConfigurationFields(t.Context()).
 				Return([]dynamicfields.DynamicField{})
 
-			vpnValidator := newValidator(repo, driverMock)
+			vpnValidator := newValidator(repo, driverMock, newTestPathValidator())
 			err := vpnValidator.validate(t.Context(), vpn)
 
 			assert.NoError(t, err)
@@ -167,7 +167,7 @@ func Test_validator(t *testing.T) {
 					},
 				})
 
-			vpnValidator := newValidator(repo, driverMock)
+			vpnValidator := newValidator(repo, driverMock, newTestPathValidator())
 			err := vpnValidator.validate(t.Context(), vpn)
 
 			assert.Error(t, err)

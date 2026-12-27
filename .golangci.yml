@@ -61,6 +61,8 @@ linters:
       severity: warning
       enable-all-rules: true
       rules:
+        - name: argument-limit
+          arguments: [12]
         - name: line-length-limit
           disabled: true
         - name: multiline-if-init

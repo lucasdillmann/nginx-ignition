@@ -1,11 +1,15 @@
 package provider
 
 import (
+	"context"
 	"path/filepath"
 	"strconv"
 	"strings"
 
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/configuration"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/coreerror"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/i18n"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/pathvalidator"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/runtime"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/cache"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/host"
@@ -15,14 +19,17 @@ import (
 )
 
 type mainConfigurationProvider struct {
-	config *configuration.Configuration
+	config        *configuration.Configuration
+	pathValidator *pathvalidator.Validator
 }
 
 func newMainConfigurationProvider(
 	config *configuration.Configuration,
+	pathValidator *pathvalidator.Validator,
 ) *mainConfigurationProvider {
 	return &mainConfigurationProvider{
-		config: config,
+		config:        config,
+		pathValidator: pathValidator,
 	}
 }
 
@@ -70,6 +77,11 @@ func (p *mainConfigurationProvider) Provide(ctx *Context) ([]File, error) {
 		cfg.Nginx.Stats,
 		ctx.GeoIPAvailable,
 	)
+	if err != nil {
+		return nil, err
+	}
+
+	cacheDefinitions, err := p.getCacheDefinitions(ctx.Context, ctx.Paths, ctx.Caches)
 	if err != nil {
 		return nil, err
 	}
@@ -150,7 +162,7 @@ func (p *mainConfigurationProvider) Provide(ctx *Context) ([]File, error) {
 		cfg.Nginx.DefaultContentType,
 		ctx.Paths.Config+"mime.types",
 		rawConfigFragment(customCfg),
-		directiveFragment(p.getCacheDefinitions(ctx.Paths, ctx.Caches)),
+		directiveFragment(cacheDefinitions),
 		directiveFragment(p.getRateLimitZoneDefinitions(ctx.RateLimits)),
 		directiveFragment(statsDefinitions),
 		directiveFragment(p.getHostIncludes(ctx.Paths, ctx.Hosts)),
@@ -230,20 +242,26 @@ func (p *mainConfigurationProvider) getRateLimitZoneDefinitions(
 }
 
 func (p *mainConfigurationProvider) getCacheDefinitions(
+	ctx context.Context,
 	paths *Paths,
 	caches []cache.Cache,
-) string {
+) (string, error) {
 	if len(caches) == 0 {
-		return ""
+		return "", nil
 	}
 
 	results := make([]string, 0)
 	for _, c := range caches {
 		cacheIDNoDashes := strings.ReplaceAll(c.ID.String(), "-", "")
-		storagePath := c.StoragePath
+		storagePath := new(paths.Cache + cacheIDNoDashes)
 
-		if storagePath == nil || strings.TrimSpace(*storagePath) == "" {
-			storagePath = new(paths.Cache + cacheIDNoDashes)
+		if c.StoragePath != nil && strings.TrimSpace(*c.StoragePath) != "" {
+			resolved, ok := p.pathValidator.Validate(*c.StoragePath)
+			if !ok {
+				return "", coreerror.New(i18n.M(ctx, i18n.K.CoreCommonPathNotAllowed), true)
+			}
+
+			storagePath = &resolved
 		}
 
 		inactive := ""
@@ -265,7 +283,7 @@ func (p *mainConfigurationProvider) getCacheDefinitions(
 		))
 	}
 
-	return strings.Join(results, "\n")
+	return strings.Join(results, "\n"), nil
 }
 
 func (p *mainConfigurationProvider) getStatsDefinitions(

@@ -24,7 +24,7 @@ func Test_provider(t *testing.T) {
 
 	t.Run("Issue", func(t *testing.T) {
 		t.Run("normalizes text mode input", func(t *testing.T) {
-			issued, err := New().Issue(t.Context(), &certificate.IssueRequest{
+			issued, err := New(newTestPathValidator()).Issue(t.Context(), &certificate.IssueRequest{
 				DomainNames: []string{"example.com"},
 				ProviderID:  "CUSTOM",
 				Parameters: map[string]any{
@@ -40,7 +40,7 @@ func Test_provider(t *testing.T) {
 		})
 
 		t.Run("normalizes file mode input", func(t *testing.T) {
-			issued, err := New().Issue(t.Context(), &certificate.IssueRequest{
+			issued, err := New(newTestPathValidator()).Issue(t.Context(), &certificate.IssueRequest{
 				DomainNames: []string{"example.com"},
 				ProviderID:  "CUSTOM",
 				Parameters: map[string]any{
@@ -61,7 +61,7 @@ func Test_provider(t *testing.T) {
 				privateKeyPEM...,
 			)
 
-			issued, err := New().Issue(t.Context(), &certificate.IssueRequest{
+			issued, err := New(newTestPathValidator()).Issue(t.Context(), &certificate.IssueRequest{
 				DomainNames: []string{"example.com"},
 				ProviderID:  "CUSTOM",
 				Parameters: map[string]any{
@@ -79,7 +79,7 @@ func Test_provider(t *testing.T) {
 			rsaKey := newRSAKey(t)
 			rsaCertificate := newCertificate(t, rsaKey, "example.com")
 
-			issued, err := New().Issue(t.Context(), &certificate.IssueRequest{
+			issued, err := New(newTestPathValidator()).Issue(t.Context(), &certificate.IssueRequest{
 				DomainNames: []string{"example.com"},
 				ProviderID:  "CUSTOM",
 				Parameters: map[string]any{
@@ -94,7 +94,7 @@ func Test_provider(t *testing.T) {
 		})
 
 		t.Run("returns error for invalid private key", func(t *testing.T) {
-			_, err := New().Issue(t.Context(), &certificate.IssueRequest{
+			_, err := New(newTestPathValidator()).Issue(t.Context(), &certificate.IssueRequest{
 				DomainNames: []string{"example.com"},
 				ProviderID:  "CUSTOM",
 				Parameters: map[string]any{

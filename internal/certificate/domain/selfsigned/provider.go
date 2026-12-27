@@ -10,14 +10,19 @@ import (
 
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/dynamicfields"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/i18n"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/pathvalidator"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/certificate"
 	"github.com/lucasdillmann/nginx-ignition/internal/certificate/core/validator"
 )
 
-type Provider struct{}
+type Provider struct {
+	pathValidator *pathvalidator.Validator
+}
 
-func New() *Provider {
-	return &Provider{}
+func New(pathValidator *pathvalidator.Validator) *Provider {
+	return &Provider{
+		pathValidator: pathValidator,
+	}
 }
 
 func (p *Provider) ID() string {
@@ -40,7 +45,7 @@ func (p *Provider) Issue(
 	ctx context.Context,
 	request *certificate.IssueRequest,
 ) (*certificate.Certificate, error) {
-	if err := validator.Validate(ctx, request, validationRules{}); err != nil {
+	if err := validator.Validate(ctx, p.pathValidator, request, validationRules{}); err != nil {
 		return nil, err
 	}
 

@@ -25,7 +25,7 @@ func Test_service(t *testing.T) {
 			repository := NewMockedRepository(ctrl)
 			repository.EXPECT().Save(t.Context(), cache).Return(nil)
 
-			cacheService := newCommands(repository)
+			cacheService := newCommands(repository, newTestPathValidator())
 			err := cacheService.Save(t.Context(), cache)
 
 			assert.NoError(t, err)
@@ -39,7 +39,7 @@ func Test_service(t *testing.T) {
 			cache.Name = ""
 
 			repository := NewMockedRepository(ctrl)
-			cacheService := newCommands(repository)
+			cacheService := newCommands(repository, newTestPathValidator())
 			err := cacheService.Save(t.Context(), cache)
 
 			assert.Error(t, err)
@@ -55,7 +55,7 @@ func Test_service(t *testing.T) {
 			repository := NewMockedRepository(ctrl)
 			repository.EXPECT().Save(t.Context(), cache).Return(expectedErr)
 
-			cacheService := newCommands(repository)
+			cacheService := newCommands(repository, newTestPathValidator())
 			err := cacheService.Save(t.Context(), cache)
 
 			assert.Equal(t, expectedErr, err)
@@ -73,7 +73,7 @@ func Test_service(t *testing.T) {
 			repository.EXPECT().InUseByID(t.Context(), id).Return(false, nil)
 			repository.EXPECT().DeleteByID(t.Context(), id).Return(nil)
 
-			cacheService := newCommands(repository)
+			cacheService := newCommands(repository, newTestPathValidator())
 			err := cacheService.Delete(t.Context(), id)
 
 			assert.NoError(t, err)
@@ -88,7 +88,7 @@ func Test_service(t *testing.T) {
 			repository := NewMockedRepository(ctrl)
 			repository.EXPECT().InUseByID(t.Context(), id).Return(true, nil)
 
-			cacheService := newCommands(repository)
+			cacheService := newCommands(repository, newTestPathValidator())
 			err := cacheService.Delete(t.Context(), id)
 
 			require.Error(t, err)
@@ -107,7 +107,7 @@ func Test_service(t *testing.T) {
 			repository := NewMockedRepository(ctrl)
 			repository.EXPECT().InUseByID(t.Context(), id).Return(false, expectedErr)
 
-			cacheService := newCommands(repository)
+			cacheService := newCommands(repository, newTestPathValidator())
 			err := cacheService.Delete(t.Context(), id)
 
 			assert.Equal(t, expectedErr, err)
@@ -124,7 +124,7 @@ func Test_service(t *testing.T) {
 			repository := NewMockedRepository(ctrl)
 			repository.EXPECT().FindByID(t.Context(), expected.ID).Return(expected, nil)
 
-			cacheService := newCommands(repository)
+			cacheService := newCommands(repository, newTestPathValidator())
 			result, err := cacheService.Get(t.Context(), expected.ID)
 
 			assert.NoError(t, err)
@@ -141,7 +141,7 @@ func Test_service(t *testing.T) {
 			repository := NewMockedRepository(ctrl)
 			repository.EXPECT().FindByID(t.Context(), id).Return(nil, expectedErr)
 
-			cacheService := newCommands(repository)
+			cacheService := newCommands(repository, newTestPathValidator())
 			result, err := cacheService.Get(t.Context(), id)
 
 			assert.Error(t, err)
@@ -161,7 +161,7 @@ func Test_service(t *testing.T) {
 			repository := NewMockedRepository(ctrl)
 			repository.EXPECT().FindPage(t.Context(), 1, 10, &searchTerms).Return(expectedPage, nil)
 
-			cacheService := newCommands(repository)
+			cacheService := newCommands(repository, newTestPathValidator())
 			result, err := cacheService.List(t.Context(), 10, 1, &searchTerms)
 
 			assert.NoError(t, err)
@@ -179,7 +179,7 @@ func Test_service(t *testing.T) {
 			repository := NewMockedRepository(ctrl)
 			repository.EXPECT().ExistsByID(t.Context(), id).Return(true, nil)
 
-			cacheService := newCommands(repository)
+			cacheService := newCommands(repository, newTestPathValidator())
 			exists, err := cacheService.Exists(t.Context(), id)
 
 			assert.NoError(t, err)
@@ -195,7 +195,7 @@ func Test_service(t *testing.T) {
 			repository := NewMockedRepository(ctrl)
 			repository.EXPECT().ExistsByID(t.Context(), id).Return(false, nil)
 
-			cacheService := newCommands(repository)
+			cacheService := newCommands(repository, newTestPathValidator())
 			exists, err := cacheService.Exists(t.Context(), id)
 
 			assert.NoError(t, err)
@@ -213,7 +213,7 @@ func Test_service(t *testing.T) {
 			repository := NewMockedRepository(ctrl)
 			repository.EXPECT().FindAllInUse(t.Context()).Return(expected, nil)
 
-			cacheService := newCommands(repository)
+			cacheService := newCommands(repository, newTestPathValidator())
 			result, err := cacheService.GetAllInUse(t.Context())
 
 			assert.NoError(t, err)

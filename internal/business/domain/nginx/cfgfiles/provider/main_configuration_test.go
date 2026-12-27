@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/configuration"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/pathvalidator"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/cache"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/host"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/settings"
@@ -17,7 +18,8 @@ import (
 func Test_mainConfigurationProvider(t *testing.T) {
 	t.Run("Provide", func(t *testing.T) {
 		provider := &mainConfigurationProvider{
-			config: configuration.New(),
+			config:        configuration.New(),
+			pathValidator: pathvalidator.New(configuration.New()),
 		}
 
 		paths := newPaths()
@@ -68,11 +70,29 @@ func Test_mainConfigurationProvider(t *testing.T) {
 			assert.NoError(t, err)
 			assert.Contains(t, files[0].Contents, "custom_directive on;")
 		})
+
+		t.Run("returns error when cache storage path is not allowed", func(t *testing.T) {
+			ctx := newProviderContext(t)
+			ctx.Paths = paths
+			ctx.Cfg = mockSettings
+			ctx.SupportedFeatures.StreamType = NoneSupportType
+			ctx.SupportedFeatures.RunCodeType = NoneSupportType
+			ctx.Caches = []cache.Cache{
+				{
+					ID:          uuid.New(),
+					StoragePath: new("/tmp/nginx-ignition/data/cache"),
+				},
+			}
+
+			_, err := provider.Provide(ctx)
+			assert.Error(t, err)
+		})
 	})
 
 	t.Run("getErrorLogPath", func(t *testing.T) {
 		provider := &mainConfigurationProvider{
-			config: configuration.New(),
+			config:        configuration.New(),
+			pathValidator: pathvalidator.New(configuration.New()),
 		}
 		paths := &Paths{
 			Logs: "/var/log/nginx/",
@@ -100,7 +120,8 @@ func Test_mainConfigurationProvider(t *testing.T) {
 
 	t.Run("getHostIncludes", func(t *testing.T) {
 		provider := &mainConfigurationProvider{
-			config: configuration.New(),
+			config:        configuration.New(),
+			pathValidator: pathvalidator.New(configuration.New()),
 		}
 		paths := &Paths{
 			Config: "/etc/nginx/",
@@ -129,7 +150,8 @@ func Test_mainConfigurationProvider(t *testing.T) {
 
 	t.Run("getStreamIncludes", func(t *testing.T) {
 		provider := &mainConfigurationProvider{
-			config: configuration.New(),
+			config:        configuration.New(),
+			pathValidator: pathvalidator.New(configuration.New()),
 		}
 		paths := &Paths{
 			Config: "/etc/nginx/",
@@ -149,7 +171,8 @@ func Test_mainConfigurationProvider(t *testing.T) {
 
 	t.Run("getCacheDefinitions", func(t *testing.T) {
 		provider := &mainConfigurationProvider{
-			config: configuration.New(),
+			config:        configuration.New(),
+			pathValidator: pathvalidator.New(configuration.New()),
 		}
 		paths := &Paths{
 			Cache: "/var/cache/nginx/",
@@ -164,7 +187,8 @@ func Test_mainConfigurationProvider(t *testing.T) {
 					MaximumSizeMB:   new(1024),
 				},
 			}
-			result := provider.getCacheDefinitions(paths, caches)
+			result, err := provider.getCacheDefinitions(t.Context(), paths, caches)
+			assert.NoError(t, err)
 			assert.Contains(t, result, "proxy_cache_path \"/var/cache/nginx/")
 			assert.Contains(t, result, "inactive=3600s")
 			assert.Contains(t, result, "max_size=1024m")
@@ -178,8 +202,21 @@ func Test_mainConfigurationProvider(t *testing.T) {
 					StoragePath: new("/mnt/ssd/cache"),
 				},
 			}
-			result := provider.getCacheDefinitions(paths, caches)
+			result, err := provider.getCacheDefinitions(t.Context(), paths, caches)
+			assert.NoError(t, err)
 			assert.Contains(t, result, "proxy_cache_path \"/mnt/ssd/cache\"")
+		})
+
+		t.Run("returns error when custom storage path is not allowed", func(t *testing.T) {
+			caches := []cache.Cache{
+				{
+					ID:          id1,
+					StoragePath: new("/tmp/nginx-ignition/data/cache"),
+				},
+			}
+			result, err := provider.getCacheDefinitions(t.Context(), paths, caches)
+			assert.Error(t, err)
+			assert.Empty(t, result)
 		})
 
 		t.Run("generates basic config when optional fields are nil", func(t *testing.T) {
@@ -188,7 +225,8 @@ func Test_mainConfigurationProvider(t *testing.T) {
 					ID: id1,
 				},
 			}
-			result := provider.getCacheDefinitions(paths, caches)
+			result, err := provider.getCacheDefinitions(t.Context(), paths, caches)
+			assert.NoError(t, err)
 			assert.Contains(t, result, "proxy_cache_path \"/var/cache/nginx/")
 			assert.NotContains(t, result, "inactive=")
 			assert.NotContains(t, result, "max_size=")
@@ -197,7 +235,8 @@ func Test_mainConfigurationProvider(t *testing.T) {
 
 	t.Run("getStatsDefinitions", func(t *testing.T) {
 		provider := &mainConfigurationProvider{
-			config: configuration.New(),
+			config:        configuration.New(),
+			pathValidator: pathvalidator.New(configuration.New()),
 		}
 		paths := &Paths{
 			Base:   "/etc/nginx/",

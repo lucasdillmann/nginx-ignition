@@ -433,6 +433,15 @@ func Test_validator(t *testing.T) {
 						AnyTimes()
 					err = hostValidator.validate(t.Context(), h)
 					assertViolations(t, err, i18n.K.CommonStartsWithSlashRequired)
+
+					h.Routes[0].TargetURI = new("/tmp/nginx-ignition/data")
+					mocks.repository.EXPECT().FindDefault(t.Context()).Return(nil, nil).AnyTimes()
+					mocks.binding.EXPECT().
+						Validate(t.Context(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+						Return(nil).
+						AnyTimes()
+					err = hostValidator.validate(t.Context(), h)
+					assertViolations(t, err, i18n.K.CoreCommonPathNotAllowed)
 				})
 			})
 		})

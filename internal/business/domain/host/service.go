@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/lucasdillmann/nginx-ignition/internal/business/core/pagination"
+	"github.com/lucasdillmann/nginx-ignition/internal/business/core/pathvalidator"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/accesslist"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/binding"
 	"github.com/lucasdillmann/nginx-ignition/internal/business/domain/cache"
@@ -24,6 +25,7 @@ type service struct {
 	rateLimitCommands   ratelimit.Commands
 	bindingCommands     binding.Commands
 	certificateCommands certificate.Commands
+	pathValidator       *pathvalidator.Validator
 }
 
 func newCommands(
@@ -35,6 +37,7 @@ func newCommands(
 	rateLimitCommands ratelimit.Commands,
 	bindingCommands binding.Commands,
 	certificateCommands certificate.Commands,
+	pathValidator *pathvalidator.Validator,
 ) Commands {
 	return &service{
 		repository:          repository,
@@ -45,6 +48,7 @@ func newCommands(
 		rateLimitCommands:   rateLimitCommands,
 		bindingCommands:     bindingCommands,
 		certificateCommands: certificateCommands,
+		pathValidator:       pathValidator,
 	}
 }
 
@@ -58,6 +62,7 @@ func (s *service) Save(ctx context.Context, input *Host) error {
 		s.rateLimitCommands,
 		s.bindingCommands,
 		s.certificateCommands,
+		s.pathValidator,
 	)
 
 	if err := validatorInstance.validate(ctx, input); err != nil {

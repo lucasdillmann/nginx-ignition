@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## 2.53.1
+
+- Fix for a path validation vulnerability that allowed user-supplied filesystem paths to overlap nginx ignition's
+  internal configuration and data directories (thanks @ria-labs-security
+  [for the report](https://github.com/lucasdillmann/nginx-ignition/security/advisories/GHSA-xq6c-h6h9-qm6j)!)
+  - File paths in caches, hosts, settings, streams, certificates, integrations and VPNs are now validated and can no
+    longer be relative, contain control characters, variables, or equal, contain or be inside nginx ignition's 
+    configuration and data directories.
+
 ## 2.53.0
 
 - Upgrade of the nginx version from 1.31.10 to 1.31.11 (mainline) on the official Docker image

@@ -45,7 +45,7 @@ func (p *Provider) DynamicFields(ctx context.Context) []dynamicfields.DynamicFie
 			ID:          storagePathFieldID,
 			Description: i18n.M(ctx, i18n.K.CertificateLetsencryptDnsAcmednsStoragePath),
 			HelpText:    i18n.M(ctx, i18n.K.CertificateLetsencryptDnsAcmednsStoragePathHelp),
-			Type:        dynamicfields.SingleLineTextType,
+			Type:        dynamicfields.PathType,
 		},
 		{
 			ID:          storageBaseURLFieldID,

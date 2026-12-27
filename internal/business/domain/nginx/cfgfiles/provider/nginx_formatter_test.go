@@ -130,8 +130,9 @@ func Test_nginxConfigInjection(t *testing.T) {
 	})
 
 	t.Run("escapes stream backend addresses", func(t *testing.T) {
-		provider := &streamProvider{}
-		upstream, err := provider.buildUpstream([]stream.Backend{{
+		provider := newTestStreamProvider()
+		ctx := newProviderContext(t)
+		upstream, err := provider.buildUpstream(ctx, []stream.Backend{{
 			Address: stream.Address{
 				Protocol: stream.TCPProtocol,
 				Address:  `10.0.0.1"; return 200 "injected;`,
