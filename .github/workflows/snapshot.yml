@@ -86,7 +86,7 @@ jobs:
       npm_config_store_dir: /runner/cache/dependencies/npm
       GOMODCACHE: /runner/cache/dependencies/go
       GOCACHE: /runner/cache/build/go
-      GOTMPDIR: /runner/tmp
+      GOTMPDIR: /runner/cache/tmp
       DOCKER_CACHE_DIR: /runner/cache/docker
     steps:
       - uses: actions/checkout@v7
